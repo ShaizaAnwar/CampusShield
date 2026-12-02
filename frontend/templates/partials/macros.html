@@ -1,0 +1,70 @@
+{% macro status_badge(status) %}
+    {% if status == 'Submitted' %}
+        <span class="cs-badge cs-badge-submitted"><i class="bi bi-clock"></i> Submitted</span>
+    {% elif status == 'Under Review' %}
+        <span class="cs-badge cs-badge-review"><i class="bi bi-search"></i> Under Review</span>
+    {% elif status == 'Assigned' %}
+        <span class="cs-badge cs-badge-assigned"><i class="bi bi-person-check"></i> Assigned</span>
+    {% elif status == 'Investigation in Progress' %}
+        <span class="cs-badge cs-badge-progress"><i class="bi bi-arrow-repeat"></i> Investigation in Progress</span>
+    {% elif status == 'Resolved' %}
+        <span class="cs-badge cs-badge-resolved"><i class="bi bi-check-circle"></i> Resolved</span>
+    {% elif status == 'Closed' %}
+        <span class="cs-badge cs-badge-closed"><i class="bi bi-archive"></i> Closed</span>
+    {% elif status == 'Active' %}
+        <span class="cs-badge cs-badge-active"><i class="bi bi-check-circle-fill"></i> Active</span>
+    {% elif status == 'Inactive' %}
+        <span class="cs-badge cs-badge-inactive"><i class="bi bi-dash-circle"></i> Inactive</span>
+    {% else %}
+        <span class="cs-badge cs-badge-info">{{ status }}</span>
+    {% endif %}
+{% endmacro %}
+
+{% macro priority_badge(priority) %}
+    {% if priority == 'High' %}
+        <span class="cs-badge cs-badge-high">High</span>
+    {% elif priority == 'Medium' %}
+        <span class="cs-badge cs-badge-medium">Medium</span>
+    {% elif priority == 'Low' %}
+        <span class="cs-badge cs-badge-low">Low</span>
+    {% else %}
+        <span class="cs-badge cs-badge-info">{{ priority }}</span>
+    {% endif %}
+{% endmacro %}
+
+{% macro role_badge(role) %}
+    {% if role == 'Student' %}
+        <span class="cs-badge cs-badge-info">Student</span>
+    {% elif role == 'Case Officer' %}
+        <span class="cs-badge cs-badge-progress">Case Officer</span>
+    {% elif role == 'Auditor' %}
+        <span class="cs-badge cs-badge-resolved">Auditor</span>
+    {% elif role == 'System Administrator' %}
+        <span class="cs-badge cs-badge-submitted">System Administrator</span>
+    {% else %}
+        <span class="cs-badge cs-badge-closed">{{ role }}</span>
+    {% endif %}
+{% endmacro %}
+
+{% macro pagination_nav(pagination, endpoint, query_params) %}
+    {% if pagination and pagination.total_pages > 1 %}
+    <nav aria-label="Table pagination" class="px-3 py-2 border-top d-flex flex-wrap align-items-center justify-content-between gap-2 bg-light bg-opacity-50">
+        <div class="small text-muted">
+            Page <strong>{{ pagination.page }}</strong> of <strong>{{ pagination.total_pages }}</strong> &bull; {{ pagination.total_items }} total records
+        </div>
+        <ul class="pagination pagination-sm mb-0">
+            <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+                <a class="page-link" href="{{ url_for(endpoint, page=pagination.page - 1, **query_params) if pagination.has_prev else '#' }}">Previous</a>
+            </li>
+            {% for p in range(1, pagination.total_pages + 1) %}
+                <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                    <a class="page-link" href="{{ url_for(endpoint, page=p, **query_params) }}">{{ p }}</a>
+                </li>
+            {% endfor %}
+            <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+                <a class="page-link" href="{{ url_for(endpoint, page=pagination.page + 1, **query_params) if pagination.has_next else '#' }}">Next</a>
+            </li>
+        </ul>
+    </nav>
+    {% endif %}
+{% endmacro %}

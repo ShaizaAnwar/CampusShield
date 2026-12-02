@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import role_badge, pagination_nav %}
+
+{% block title %}Audit Logs{% endblock %}
+
+{% block content %}
+<div class="cs-page-header">
+    <div>
+        <h1 class="cs-page-title">Application Audit Logs</h1>
+        <p class="cs-page-subtitle">Read-only history of user, workflow, and administrative activities</p>
+    </div>
+    <span class="cs-badge cs-badge-info py-2 px-3">
+        <i class="bi bi-eye"></i> Read-Only Access
+    </span>
+</div>
+
+<div class="cs-card mb-4">
+    <div class="cs-card-body">
+        <form method="GET" action="{{ url_for('auditor.audit_logs') }}" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label for="auditSearch" class="form-label small fw-medium text-muted mb-1">Search</label>
+                <input type="text" id="auditSearch" name="q" class="form-control form-control-sm" placeholder="User, record ref, or details..." value="{{ filters.q }}">
+            </div>
+            <div class="col-md-3">
+                <label for="auditActionFilter" class="form-label small fw-medium text-muted mb-1">Activity Type</label>
+                <select id="auditActionFilter" name="action" class="form-select form-select-sm">
+                    <option value="">All Activities</option>
+                    {% for act in available_actions %}
+                        <option value="{{ act }}" {% if filters.action == act %}selected{% endif %}>{{ act }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="auditRoleFilter" class="form-label small fw-medium text-muted mb-1">User Role</label>
+                <select id="auditRoleFilter" name="role" class="form-select form-select-sm">
+                    <option value="">All Roles</option>
+                    {% for r in role_options %}
+                        <option value="{{ r }}" {% if filters.role == r %}selected{% endif %}>{{ r }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="auditDateFilter" class="form-label small fw-medium text-muted mb-1">Date</label>
+                <input type="date" id="auditDateFilter" name="date" class="form-control form-control-sm" value="{{ filters.date }}">
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-cs-navy flex-grow-1">Filter</button>
+                <a href="{{ url_for('auditor.audit_logs') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="cs-card">
+    <div class="cs-card-header">
+        <h2 class="cs-card-title">Recorded Events ({{ pagination.total_items }})</h2>
+    </div>
+    <div class="table-responsive">
+        {% if audit_logs %}
+        <table class="table cs-table">
+            <thead>
+                <tr>
+                    <th>Date &amp; Time</th>
+                    <th>Activity Type</th>
+                    <th>User</th>
+                    <th>Role</th>
+                    <th>Related Record</th>
+                    <th>Details</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in audit_logs %}
+                <tr>
+                    <td class="text-muted small text-nowrap">{{ log.timestamp }}</td>
+                    <td class="fw-medium">{{ log.action }}</td>
+                    <td>{{ log.user_name }}</td>
+                    <td>{{ role_badge(log.user_role) }}</td>
+                    <td><span class="cs-ref-id">{{ log.related_record_id or '—' }}</span></td>
+                    <td class="small text-muted">{{ log.details }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="cs-empty-state">
+            <i class="bi bi-journal-x"></i>
+            <p class="fw-medium text-dark mb-1">No matching activity records</p>
+            <p class="small mb-3">Adjust your search or filter criteria to inspect audit entries.</p>
+            <a href="{{ url_for('auditor.audit_logs') }}" class="btn btn-sm btn-outline-secondary">Clear Filters</a>
+        </div>
+        {% endif %}
+    </div>
+    {{ pagination_nav(pagination, 'auditor.audit_logs', filters) }}
+</div>
+{% endblock %}

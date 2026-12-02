@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import status_badge, priority_badge %}
+
+{% block title %}Case Officer Dashboard{% endblock %}
+
+{% block content %}
+<div class="cs-page-header">
+    <div>
+        <h1 class="cs-page-title">Welcome, {{ current_user.full_name }}</h1>
+        <p class="cs-page-subtitle">Case Officer Portal &bull; Review assigned complaints and manage investigations</p>
+    </div>
+    <a href="{{ url_for('officer.assigned_complaints') }}" class="btn btn-cs-primary">
+        <i class="bi bi-briefcase me-1"></i> View All Assigned Cases
+    </a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="cs-stat-card">
+            <div>
+                <div class="cs-stat-label">Total Assigned Cases</div>
+                <div class="cs-stat-value">{{ stats.assigned_cases }}</div>
+            </div>
+            <span class="cs-stat-icon navy"><i class="bi bi-briefcase"></i></span>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="cs-stat-card">
+            <div>
+                <div class="cs-stat-label">Pending Cases</div>
+                <div class="cs-stat-value">{{ stats.pending_cases }}</div>
+            </div>
+            <span class="cs-stat-icon blue"><i class="bi bi-hourglass"></i></span>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="cs-stat-card">
+            <div>
+                <div class="cs-stat-label">Under Investigation</div>
+                <div class="cs-stat-value">{{ stats.in_progress_cases }}</div>
+            </div>
+            <span class="cs-stat-icon amber"><i class="bi bi-arrow-repeat"></i></span>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="cs-stat-card">
+            <div>
+                <div class="cs-stat-label">Resolved Cases</div>
+                <div class="cs-stat-value">{{ stats.resolved_cases }}</div>
+            </div>
+            <span class="cs-stat-icon emerald"><i class="bi bi-check2-circle"></i></span>
+        </div>
+    </div>
+</div>
+
+<div class="cs-card">
+    <div class="cs-card-header">
+        <h2 class="cs-card-title">Recently Assigned &amp; Updated Cases</h2>
+        <a href="{{ url_for('officer.assigned_complaints') }}" class="btn btn-sm btn-outline-secondary">
+            Manage Queue <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+    </div>
+    <div class="table-responsive">
+        {% if assigned_cases %}
+        <table class="table cs-table">
+            <thead>
+                <tr>
+                    <th>Reference</th>
+                    <th>Category</th>
+                    <th>Subject</th>
+                    <th>Assigned Date</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in assigned_cases %}
+                <tr>
+                    <td><span class="cs-ref-id">{{ item.reference_number }}</span></td>
+                    <td>{{ item.category }}</td>
+                    <td class="text-truncate" style="max-width: 260px;">{{ item.subject }}</td>
+                    <td class="text-muted small">{{ item.assigned_at or item.updated_at }}</td>
+                    <td>{{ priority_badge(item.priority) }}</td>
+                    <td>{{ status_badge(item.status) }}</td>
+                    <td class="text-end">
+                        <a href="{{ url_for('officer.case_details', reference_number=item.reference_number) }}" class="btn btn-sm btn-outline-primary">
+                            Review Case
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="cs-empty-state">
+            <i class="bi bi-briefcase"></i>
+            <p class="fw-medium text-dark mb-1">No complaints assigned to you yet</p>
+            <p class="small mb-0">Complaints assigned to you by a System Administrator will appear here.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

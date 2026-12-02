@@ -1,0 +1,49 @@
+{% set display_user = current_user or session_user %}
+{% set display_name = display_user.full_name if display_user else 'User' %}
+{% set display_email = display_user.email if display_user else '' %}
+{% set display_role = active_role or (display_user.role if display_user else '') %}
+{% set name_parts = display_name.split() %}
+{% set initials = (name_parts[0][0] ~ (name_parts[1][0] if name_parts|length > 1 else ''))|upper %}
+
+<header class="cs-topbar">
+    <div class="d-flex align-items-center gap-2 gap-md-3">
+        <button type="button" class="cs-icon-btn" id="sidebarToggleBtn" aria-label="Toggle navigation sidebar">
+            <i class="bi bi-layout-sidebar-inset"></i>
+        </button>
+
+        {% if display_role %}
+        <span class="cs-role-pill">
+            <i class="bi bi-shield-check"></i>
+            <span>{{ display_role }}</span>
+        </span>
+        {% endif %}
+    </div>
+
+    <div class="d-flex align-items-center gap-2">
+        {% if display_user %}
+        <div class="dropdown">
+            <button class="btn btn-sm border bg-white d-flex align-items-center gap-2 px-2 py-1 rounded-3 dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <span class="cs-avatar">{{ initials }}</span>
+                <span class="text-start d-none d-md-block lh-sm">
+                    <span class="d-block fw-semibold small text-dark">{{ display_name }}</span>
+                    <span class="d-block text-muted" style="font-size: 0.72rem;">{{ display_role }}</span>
+                </span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                <li class="px-3 py-2">
+                    <div class="fw-semibold small text-dark">{{ display_name }}</div>
+                    <div class="text-muted" style="font-size: 0.78rem;">{{ display_email }}</div>
+                    {% if display_user.student_id %}
+                        <div class="text-muted" style="font-size: 0.75rem;">Student ID: {{ display_user.student_id }}</div>
+                    {% endif %}
+                </li>
+                <li><hr class="dropdown-divider"></li>
+                {% if display_role == 'Student' %}
+                    <li><a class="dropdown-item" href="{{ url_for('student.profile') }}"><i class="bi bi-person me-2"></i>My Profile</a></li>
+                {% endif %}
+                <li><a class="dropdown-item text-danger" href="{{ url_for('main.logout') }}"><i class="bi bi-box-arrow-right me-2"></i>Sign Out</a></li>
+            </ul>
+        </div>
+        {% endif %}
+    </div>
+</header>

@@ -1,0 +1,124 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import status_badge %}
+
+{% block title %}Complaint {{ complaint.reference_number }}{% endblock %}
+
+{% block content %}
+<div class="cs-page-header">
+    <div>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+            <span class="cs-ref-id fs-6">{{ complaint.reference_number }}</span>
+            {{ status_badge(complaint.status) }}
+        </div>
+        <h1 class="cs-page-title">{{ complaint.subject }}</h1>
+        <p class="cs-page-subtitle">{{ complaint.category }} &bull; Submitted {{ complaint.created_at }}</p>
+    </div>
+    <a href="{{ url_for('student.my_complaints') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i> Back to My Complaints
+    </a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="cs-card mb-4">
+            <div class="cs-card-header">
+                <h2 class="cs-card-title">Submitted Details</h2>
+            </div>
+            <div class="cs-card-body">
+                <p class="mb-3">{{ complaint.description }}</p>
+
+                {% if complaint.additional_info %}
+                <div class="p-3 rounded bg-light border small mb-3">
+                    <div class="fw-semibold text-dark mb-1">Additional Information</div>
+                    <div class="text-muted">{{ complaint.additional_info }}</div>
+                </div>
+                {% endif %}
+
+                <div class="row g-3 pt-3 border-top small">
+                    <div class="col-sm-4">
+                        <div class="text-muted">Incident Date</div>
+                        <div class="fw-medium">{{ complaint.incident_date or 'Not specified' }}</div>
+                    </div>
+                    <div class="col-sm-4">
+                        <div class="text-muted">Location / Department</div>
+                        <div class="fw-medium">{{ complaint.location or 'Not specified' }}</div>
+                    </div>
+                    <div class="col-sm-4">
+                        <div class="text-muted">Assigned Case Officer</div>
+                        <div class="fw-medium">
+                            {% if complaint.assigned_officer_name %}
+                                {{ complaint.assigned_officer_name }}
+                            {% else %}
+                                <span class="text-muted">Pending Assignment</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Student-Visible Progress Updates -->
+        <div class="cs-card mb-4">
+            <div class="cs-card-header">
+                <h2 class="cs-card-title">Case Progress Updates</h2>
+            </div>
+            <div class="cs-card-body">
+                {% if complaint.student_updates %}
+                    <ul class="cs-timeline">
+                        {% for upd in complaint.student_updates|reverse %}
+                        <li class="cs-timeline-item">
+                            <span class="cs-timeline-dot"></span>
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                <span class="small fw-semibold text-dark">{{ upd.author_name }}</span>
+                                {{ status_badge(upd.status) }}
+                                <span class="small text-muted">{{ upd.timestamp }}</span>
+                            </div>
+                            <div class="small text-dark">{{ upd.message }}</div>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <div class="text-muted small">
+                        <i class="bi bi-clock me-1"></i> Your report has been received. Updates from your assigned Case Officer will appear here.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if complaint.decision %}
+        <div class="cs-card border-success">
+            <div class="cs-card-header bg-success bg-opacity-10">
+                <h2 class="cs-card-title text-success"><i class="bi bi-check2-circle me-2"></i>Final Decision / Resolution</h2>
+            </div>
+            <div class="cs-card-body">
+                <p class="mb-0">{{ complaint.decision }}</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="col-lg-4">
+        <div class="cs-card">
+            <div class="cs-card-header">
+                <h2 class="cs-card-title">Status History</h2>
+            </div>
+            <div class="cs-card-body">
+                {% if complaint.status_history %}
+                    <ul class="cs-timeline">
+                        {% for item in complaint.status_history|reverse %}
+                        <li class="cs-timeline-item">
+                            <span class="cs-timeline-dot"></span>
+                            <div class="mb-1">{{ status_badge(item.status) }}</div>
+                            <div class="small text-muted mb-1">{{ item.timestamp }}</div>
+                            <div class="small text-dark">{{ item.note }}</div>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <div class="text-muted small">No status history recorded.</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,155 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import status_badge, priority_badge, role_badge %}
+
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="cs-page-header">
+    <div>
+        <h1 class="cs-page-title">Welcome, {{ current_user.full_name }}</h1>
+        <p class="cs-page-subtitle">System Administration &bull; User accounts, roles, and complaint routing</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('admin.user_management') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-people me-1"></i> User Management
+        </a>
+        <a href="{{ url_for('admin.complaint_assignment') }}" class="btn btn-cs-primary btn-sm">
+            <i class="bi bi-diagram-3 me-1"></i> Assign Complaints
+        </a>
+    </div>
+</div>
+
+<!-- Live User & Complaint Statistics -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="cs-stat-card">
+            <div>
+                <div class="cs-stat-label">Registered Users</div>
+                <div class="cs-stat-value">{{ user_stats.total_users }}</div>
+                <div class="small text-muted mt-1">{{ user_stats.active_users }} Active &bull; {{ user_stats.inactive_users }} Inactive</div>
+            </div>
+            <span class="cs-stat-icon navy"><i class="bi bi-people"></i></span>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="cs-stat-card">
+            <div>
+                <div class="cs-stat-label">Students / Officers / Auditors</div>
+                <div class="cs-stat-value">{{ user_stats.total_students }} / {{ user_stats.total_officers }} / {{ user_stats.total_auditors }}</div>
+                <div class="small text-muted mt-1">{{ user_stats.total_admins }} Admin(s)</div>
+            </div>
+            <span class="cs-stat-icon blue"><i class="bi bi-person-badge"></i></span>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="cs-stat-card">
+            <div>
+                <div class="cs-stat-label">Total Complaints</div>
+                <div class="cs-stat-value">{{ complaint_stats.total_complaints }}</div>
+                <div class="small text-muted mt-1">{{ complaint_stats.unassigned_complaints }} Unassigned</div>
+            </div>
+            <span class="cs-stat-icon amber"><i class="bi bi-folder2"></i></span>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="cs-stat-card">
+            <div>
+                <div class="cs-stat-label">Pending / Resolved</div>
+                <div class="cs-stat-value">{{ complaint_stats.pending_complaints }} / {{ complaint_stats.resolved_complaints }}</div>
+                <div class="small text-muted mt-1">Open vs. Completed</div>
+            </div>
+            <span class="cs-stat-icon emerald"><i class="bi bi-check2-circle"></i></span>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Complaint Assignment Preview -->
+    <div class="col-lg-7">
+        <div class="cs-card h-100">
+            <div class="cs-card-header">
+                <h2 class="cs-card-title">Recent Complaints &amp; Routing</h2>
+                <a href="{{ url_for('admin.complaint_assignment') }}" class="btn btn-sm btn-outline-secondary">
+                    Manage All <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+            <div class="table-responsive">
+                {% if recent_complaints %}
+                <table class="table cs-table">
+                    <thead>
+                        <tr>
+                            <th>Reference</th>
+                            <th>Category</th>
+                            <th>Status</th>
+                            <th>Assigned Officer</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in recent_complaints %}
+                        <tr>
+                            <td><span class="cs-ref-id">{{ c.reference_number }}</span></td>
+                            <td class="small">{{ c.category }}</td>
+                            <td>{{ status_badge(c.status) }}</td>
+                            <td class="small">{{ c.assigned_officer_name or 'Unassigned' }}</td>
+                            <td class="text-end">
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-primary"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#assignComplaintModal"
+                                        data-ref="{{ c.reference_number }}"
+                                        data-subject="{{ c.subject }}"
+                                        data-officer-id="{{ c.assigned_officer_id or '' }}"
+                                        data-priority="{{ c.priority }}">
+                                    {{ 'Reassign' if c.assigned_officer_id else 'Assign' }}
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="cs-empty-state">
+                    <i class="bi bi-folder2"></i>
+                    <p class="fw-medium text-dark mb-1">No complaints submitted yet</p>
+                    <p class="small mb-0">Submitted student complaints will appear here for Case Officer assignment.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Administrative & Application Activity -->
+    <div class="col-lg-5">
+        <div class="cs-card h-100">
+            <div class="cs-card-header">
+                <h2 class="cs-card-title">Recent Activity</h2>
+            </div>
+            <div class="cs-card-body p-0">
+                {% if recent_logs %}
+                <ul class="list-group list-group-flush">
+                    {% for log in recent_logs %}
+                    <li class="list-group-item px-3 py-2 small">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="fw-semibold text-dark">{{ log.action }}</span>
+                            <span class="text-muted" style="font-size: 0.75rem;">{{ log.timestamp }}</span>
+                        </div>
+                        <div class="text-muted">
+                            {{ log.user_name }} ({{ log.user_role }}) &bull; <span class="cs-ref-id">{{ log.related_record_id or '—' }}</span>
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <div class="cs-empty-state">
+                    <i class="bi bi-activity"></i>
+                    <p class="small mb-0">No recent activity recorded.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% include 'admin/_assign_modal.html' %}
+{% endblock %}

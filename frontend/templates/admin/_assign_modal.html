@@ -1,0 +1,47 @@
+<!-- Assign / Reassign Complaint Modal -->
+<div class="modal fade" id="assignComplaintModal" tabindex="-1" aria-labelledby="assignComplaintModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="POST" id="assignComplaintForm" action="#">
+                <div class="modal-header">
+                    <h5 class="modal-title fs-6 fw-bold" id="assignComplaintModalLabel">Assign Case Officer</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" name="return_to" value="{{ 'dashboard' if active_page == 'admin_dashboard' else 'complaints' }}">
+
+                    <div class="mb-3 p-2 rounded bg-light border small">
+                        <div class="cs-ref-id" id="assignRefDisplay">—</div>
+                        <div class="fw-medium text-dark mt-1" id="assignSubjectDisplay">—</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="assignOfficerSelect" class="form-label small fw-medium">Case Officer <span class="text-danger">*</span></label>
+                        <select id="assignOfficerSelect" name="officer_id" class="form-select" required>
+                            <option value="">Select an active Case Officer...</option>
+                            {% for off in officers %}
+                                <option value="{{ off.id }}">{{ off.full_name }} ({{ off.department or off.email }})</option>
+                            {% endfor %}
+                        </select>
+                        {% if not officers %}
+                            <div class="form-text text-danger">No active Case Officer accounts found. Create or activate one in User Management first.</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-0">
+                        <label for="assignPrioritySelect" class="form-label small fw-medium">Priority</label>
+                        <select id="assignPrioritySelect" name="priority" class="form-select">
+                            {% for prio in priorities %}
+                                <option value="{{ prio }}">{{ prio }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-cs-primary" {% if not officers %}disabled{% endif %}>Save Assignment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

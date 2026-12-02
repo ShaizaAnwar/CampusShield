@@ -1,0 +1,84 @@
+{% extends 'auth/auth_base.html' %}
+
+{% block title %}Student Registration{% endblock %}
+
+{% block auth_content %}
+<div class="cs-auth-card cs-auth-card-wide">
+    <div class="text-center mb-4">
+        <div class="d-inline-flex align-items-center justify-content-center rounded-3 mb-3" style="width: 48px; height: 48px; background-color: var(--cs-navy);">
+            <img src="{{ url_for('static', filename='images/campusshield-mark.svg') }}" alt="CampusShield" width="28" height="28">
+        </div>
+        <h1 class="h4 fw-bold mb-1" style="color: var(--cs-navy);">Student Registration</h1>
+        <p class="text-muted small mb-0">Register with your university credentials to submit and track reports</p>
+    </div>
+
+    {% include 'partials/flash_messages.html' %}
+
+    <form method="POST" action="{{ url_for('main.register') }}" class="needs-validation" novalidate>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label for="regFullName" class="form-label fw-medium small">Full Name <span class="text-danger">*</span></label>
+                <input type="text" id="regFullName" name="full_name" class="form-control" minlength="2" placeholder="e.g., Amna Tariq" value="{{ form_values.full_name }}" required>
+                <div class="invalid-feedback">Please enter your full name.</div>
+            </div>
+
+            <div class="col-md-6">
+                <label for="regStudentId" class="form-label fw-medium small">Student ID <span class="text-danger">*</span></label>
+                <input type="text" id="regStudentId" name="student_id" class="form-control" minlength="3" placeholder="e.g., STU-2026-0142" value="{{ form_values.student_id }}" required>
+                <div class="invalid-feedback">Please enter your university Student ID.</div>
+            </div>
+
+            <div class="col-md-7">
+                <label for="regEmail" class="form-label fw-medium small">University Email <span class="text-danger">*</span></label>
+                <input type="email" id="regEmail" name="email" class="form-control" placeholder="name@university.edu" value="{{ form_values.email }}" required>
+                <div class="invalid-feedback">Please provide a valid university email address.</div>
+            </div>
+
+            <div class="col-md-5">
+                <label for="regDepartment" class="form-label fw-medium small">Department</label>
+                <input type="text" id="regDepartment" name="department" class="form-control" placeholder="e.g., Computer Science" value="{{ form_values.department }}">
+            </div>
+
+            <div class="col-md-6">
+                <label for="regPassword" class="form-label fw-medium small">Password <span class="text-danger">*</span></label>
+                <div class="input-group">
+                    <input type="password" id="regPassword" name="password" class="form-control" minlength="6" placeholder="Minimum 6 characters" required>
+                    <button type="button" class="btn btn-outline-secondary" data-toggle-password="regPassword" aria-label="Show password">
+                        <i class="bi bi-eye"></i>
+                    </button>
+                    <div class="invalid-feedback">Password must be at least 6 characters.</div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <label for="regConfirmPassword" class="form-label fw-medium small">Confirm Password <span class="text-danger">*</span></label>
+                <div class="input-group">
+                    <input type="password" id="regConfirmPassword" name="confirm_password" class="form-control" minlength="6" placeholder="Re-enter password" required>
+                    <button type="button" class="btn btn-outline-secondary" data-toggle-password="regConfirmPassword" aria-label="Show password">
+                        <i class="bi bi-eye"></i>
+                    </button>
+                    <div class="invalid-feedback">Passwords must match.</div>
+                </div>
+            </div>
+
+            <div class="col-12">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="regTerms" name="terms" required>
+                    <label class="form-check-label small text-muted" for="regTerms">
+                        I confirm that the registration details are accurate and acknowledge CampusShield's university confidentiality guidelines.
+                    </label>
+                    <div class="invalid-feedback">Please accept the terms and confidentiality guidelines.</div>
+                </div>
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-cs-primary w-100 py-2 mt-4 mb-3">
+            Create Student Account
+        </button>
+    </form>
+
+    <div class="text-center small text-muted border-top pt-3">
+        Already have an account? <a href="{{ url_for('main.login') }}" class="fw-semibold text-primary">Sign In</a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import status_badge, priority_badge, pagination_nav %}
+
+{% block title %}Assigned Cases{% endblock %}
+
+{% block content %}
+<div class="cs-page-header">
+    <div>
+        <h1 class="cs-page-title">Assigned Complaints</h1>
+        <p class="cs-page-subtitle">Cases currently assigned to you for investigation and resolution</p>
+    </div>
+    <a href="{{ url_for('officer.dashboard') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i> Officer Dashboard
+    </a>
+</div>
+
+<div class="cs-card mb-4">
+    <div class="cs-card-body">
+        <form method="GET" action="{{ url_for('officer.assigned_complaints') }}" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label for="caseSearch" class="form-label small fw-medium text-muted mb-1">Search</label>
+                <input type="text" id="caseSearch" name="q" class="form-control form-control-sm" placeholder="Reference, subject, or category..." value="{{ filters.q }}">
+            </div>
+            <div class="col-md-3">
+                <label for="casePriorityFilter" class="form-label small fw-medium text-muted mb-1">Priority</label>
+                <select id="casePriorityFilter" name="priority" class="form-select form-select-sm">
+                    <option value="">All Priorities</option>
+                    {% for prio in priority_options %}
+                        <option value="{{ prio }}" {% if filters.priority == prio %}selected{% endif %}>{{ prio }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="caseStatusFilter" class="form-label small fw-medium text-muted mb-1">Status</label>
+                <select id="caseStatusFilter" name="status" class="form-select form-select-sm">
+                    <option value="">All Statuses</option>
+                    {% for st in status_options %}
+                        <option value="{{ st }}" {% if filters.status == st %}selected{% endif %}>{{ st }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-cs-navy flex-grow-1">Filter</button>
+                <a href="{{ url_for('officer.assigned_complaints') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="cs-card">
+    <div class="cs-card-header">
+        <h2 class="cs-card-title">Assigned Queue ({{ pagination.total_items }})</h2>
+    </div>
+    <div class="table-responsive">
+        {% if cases %}
+        <table class="table cs-table">
+            <thead>
+                <tr>
+                    <th>Complaint Reference</th>
+                    <th>Subject</th>
+                    <th>Category</th>
+                    <th>Assignment Date</th>
+                    <th>Priority</th>
+                    <th>Current Status</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in cases %}
+                <tr>
+                    <td><span class="cs-ref-id">{{ item.reference_number }}</span></td>
+                    <td class="text-truncate" style="max-width: 260px;">{{ item.subject }}</td>
+                    <td>{{ item.category }}</td>
+                    <td class="text-muted small">{{ item.assigned_at or item.created_at }}</td>
+                    <td>{{ priority_badge(item.priority) }}</td>
+                    <td>{{ status_badge(item.status) }}</td>
+                    <td class="text-end">
+                        <a href="{{ url_for('officer.case_details', reference_number=item.reference_number) }}" class="btn btn-sm btn-outline-primary">
+                            View Case
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="cs-empty-state">
+            <i class="bi bi-funnel"></i>
+            <p class="fw-medium text-dark mb-1">No matching assigned cases</p>
+            <p class="small mb-3">Try clearing your filters or check back when new complaints are assigned.</p>
+            <a href="{{ url_for('officer.assigned_complaints') }}" class="btn btn-sm btn-outline-secondary">Reset Filters</a>
+        </div>
+        {% endif %}
+    </div>
+    {{ pagination_nav(pagination, 'officer.assigned_complaints', filters) }}
+</div>
+{% endblock %}

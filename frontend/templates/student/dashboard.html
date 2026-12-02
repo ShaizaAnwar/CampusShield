@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import status_badge %}
+
+{% block title %}Student Dashboard{% endblock %}
+
+{% block content %}
+<div class="cs-page-header">
+    <div>
+        <h1 class="cs-page-title">Welcome, {{ current_user.full_name }}</h1>
+        <p class="cs-page-subtitle">Student Portal &bull; Submit confidential complaints and track case progress</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('student.my_complaints') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-folder2-open me-1"></i> My Complaints
+        </a>
+        <a href="{{ url_for('student.submit_complaint') }}" class="btn btn-cs-primary">
+            <i class="bi bi-file-earmark-plus me-1"></i> Submit Complaint
+        </a>
+    </div>
+</div>
+
+<!-- Live Statistics from MongoDB -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="cs-stat-card">
+            <div>
+                <div class="cs-stat-label">Total Submitted</div>
+                <div class="cs-stat-value">{{ stats.total_complaints }}</div>
+            </div>
+            <span class="cs-stat-icon navy"><i class="bi bi-folder2"></i></span>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="cs-stat-card">
+            <div>
+                <div class="cs-stat-label">Pending</div>
+                <div class="cs-stat-value">{{ stats.pending_complaints }}</div>
+            </div>
+            <span class="cs-stat-icon amber"><i class="bi bi-clock"></i></span>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="cs-stat-card">
+            <div>
+                <div class="cs-stat-label">Under Review</div>
+                <div class="cs-stat-value">{{ stats.under_review }}</div>
+            </div>
+            <span class="cs-stat-icon blue"><i class="bi bi-search"></i></span>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="cs-stat-card">
+            <div>
+                <div class="cs-stat-label">Resolved</div>
+                <div class="cs-stat-value">{{ stats.resolved_complaints }}</div>
+            </div>
+            <span class="cs-stat-icon emerald"><i class="bi bi-check2-circle"></i></span>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Complaints Table -->
+<div class="cs-card">
+    <div class="cs-card-header">
+        <h2 class="cs-card-title">Recent Complaints</h2>
+        <a href="{{ url_for('student.my_complaints') }}" class="btn btn-sm btn-outline-secondary">
+            View All <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+    </div>
+    <div class="table-responsive">
+        {% if recent_complaints %}
+        <table class="table cs-table">
+            <thead>
+                <tr>
+                    <th>Reference Number</th>
+                    <th>Category</th>
+                    <th>Subject</th>
+                    <th>Submitted Date</th>
+                    <th>Status</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in recent_complaints %}
+                <tr>
+                    <td><span class="cs-ref-id">{{ item.reference_number }}</span></td>
+                    <td>{{ item.category }}</td>
+                    <td class="text-truncate" style="max-width: 280px;">{{ item.subject }}</td>
+                    <td class="text-muted small">{{ item.created_at }}</td>
+                    <td>{{ status_badge(item.status) }}</td>
+                    <td class="text-end">
+                        <a href="{{ url_for('student.complaint_details', reference_number=item.reference_number) }}" class="btn btn-sm btn-outline-primary">
+                            View Details
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="cs-empty-state">
+            <i class="bi bi-inbox"></i>
+            <p class="mb-1 fw-medium text-dark">You have not submitted any complaints yet</p>
+            <p class="small mb-3">Submit a confidential report whenever you need university conduct or safety support.</p>
+            <a href="{{ url_for('student.submit_complaint') }}" class="btn btn-sm btn-cs-primary">
+                <i class="bi bi-file-earmark-plus me-1"></i> Submit Complaint
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

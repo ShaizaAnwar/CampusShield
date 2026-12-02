@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import status_badge, priority_badge, pagination_nav %}
+
+{% block title %}Complaint Assignment{% endblock %}
+
+{% block content %}
+<div class="cs-page-header">
+    <div>
+        <h1 class="cs-page-title">Complaint Assignment</h1>
+        <p class="cs-page-subtitle">Assign submitted complaints to available Case Officers or reassign active cases</p>
+    </div>
+    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i> Admin Dashboard
+    </a>
+</div>
+
+<div class="cs-card mb-4">
+    <div class="cs-card-body">
+        <form method="GET" action="{{ url_for('admin.complaint_assignment') }}" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label for="complaintSearch" class="form-label small fw-medium text-muted mb-1">Search Complaints</label>
+                <input type="text" id="complaintSearch" name="q" class="form-control form-control-sm" placeholder="Reference number, subject, or student..." value="{{ filters.q }}">
+            </div>
+            <div class="col-md-3">
+                <label for="assignmentStateFilter" class="form-label small fw-medium text-muted mb-1">Assignment Status</label>
+                <select id="assignmentStateFilter" name="assignment" class="form-select form-select-sm">
+                    <option value="">All</option>
+                    <option value="unassigned" {% if filters.assignment == 'unassigned' %}selected{% endif %}>Unassigned Only</option>
+                    <option value="assigned" {% if filters.assignment == 'assigned' %}selected{% endif %}>Assigned Only</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="complaintStatusFilter" class="form-label small fw-medium text-muted mb-1">Case Status</label>
+                <select id="complaintStatusFilter" name="status" class="form-select form-select-sm">
+                    <option value="">All Statuses</option>
+                    {% for st in statuses %}
+                        <option value="{{ st }}" {% if filters.status == st %}selected{% endif %}>{{ st }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-cs-navy flex-grow-1">Filter</button>
+                <a href="{{ url_for('admin.complaint_assignment') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="cs-card">
+    <div class="cs-card-header">
+        <h2 class="cs-card-title">Complaints Queue ({{ pagination.total_items }})</h2>
+    </div>
+    <div class="table-responsive">
+        {% if complaints %}
+        <table class="table cs-table">
+            <thead>
+                <tr>
+                    <th>Reference</th>
+                    <th>Category</th>
+                    <th>Subject</th>
+                    <th>Submitted</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th>Assigned Officer</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in complaints %}
+                <tr>
+                    <td><span class="cs-ref-id">{{ c.reference_number }}</span></td>
+                    <td class="small">{{ c.category }}</td>
+                    <td class="text-truncate" style="max-width: 220px;">{{ c.subject }}</td>
+                    <td class="small text-muted">{{ c.created_at }}</td>
+                    <td>{{ priority_badge(c.priority) }}</td>
+                    <td>{{ status_badge(c.status) }}</td>
+                    <td class="small">
+                        {% if c.assigned_officer_name %}
+                            <span class="fw-medium">{{ c.assigned_officer_name }}</span>
+                        {% else %}
+                            <span class="text-muted">Unassigned</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <button type="button"
+                                class="btn btn-sm btn-outline-primary"
+                                data-bs-toggle="modal"
+                                data-bs-target="#assignComplaintModal"
+                                data-ref="{{ c.reference_number }}"
+                                data-subject="{{ c.subject }}"
+                                data-officer-id="{{ c.assigned_officer_id or '' }}"
+                                data-priority="{{ c.priority }}">
+                            {{ 'Reassign' if c.assigned_officer_id else 'Assign Officer' }}
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="cs-empty-state">
+            <i class="bi bi-diagram-3"></i>
+            <p class="fw-medium text-dark mb-1">No complaints found</p>
+            <p class="small mb-3">Submitted student complaints will appear here once created.</p>
+            <a href="{{ url_for('admin.complaint_assignment') }}" class="btn btn-sm btn-outline-secondary">Reset Filters</a>
+        </div>
+        {% endif %}
+    </div>
+    {{ pagination_nav(pagination, 'admin.complaint_assignment', filters) }}
+</div>
+
+{% include 'admin/_assign_modal.html' %}
+{% endblock %}

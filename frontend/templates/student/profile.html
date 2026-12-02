@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import status_badge, role_badge %}
+
+{% block title %}Student Profile{% endblock %}
+
+{% block content %}
+<div class="cs-page-header">
+    <div>
+        <h1 class="cs-page-title">Student Profile</h1>
+        <p class="cs-page-subtitle">Manage your personal university account details</p>
+    </div>
+    <a href="{{ url_for('student.dashboard') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+    </a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="cs-card h-100">
+            <div class="cs-card-header">
+                <h2 class="cs-card-title">Account Summary</h2>
+                {{ status_badge(current_user.account_status) }}
+            </div>
+            <div class="cs-card-body small">
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <div class="text-muted">Full Name</div>
+                        <div class="fw-semibold text-dark">{{ current_user.full_name }}</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted">Student ID</div>
+                        <div class="cs-ref-id">{{ current_user.student_id or 'N/A' }}</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted">University Email</div>
+                        <div class="fw-medium">{{ current_user.email }}</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted">Account Role</div>
+                        <div>{{ role_badge(current_user.role) }}</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted">Department</div>
+                        <div class="fw-medium">{{ current_user.department or 'Not specified' }}</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted">Registered On</div>
+                        <div class="text-muted">{{ current_user.created_at }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="cs-card h-100">
+            <div class="cs-card-header">
+                <h2 class="cs-card-title">Edit Permitted Details</h2>
+            </div>
+            <div class="cs-card-body">
+                <form method="POST" action="{{ url_for('student.profile') }}" class="needs-validation" novalidate>
+                    <div class="mb-3">
+                        <label for="profileFullName" class="form-label small fw-medium">Full Name <span class="text-danger">*</span></label>
+                        <input type="text" id="profileFullName" name="full_name" class="form-control" minlength="2" value="{{ current_user.full_name }}" required>
+                        <div class="invalid-feedback">Full name must be at least 2 characters.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="profileDepartment" class="form-label small fw-medium">Department / Program</label>
+                        <input type="text" id="profileDepartment" name="department" class="form-control" value="{{ current_user.department }}">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium text-muted">University Email &amp; Student ID (Locked)</label>
+                        <input type="text" class="form-control bg-light" value="{{ current_user.email }} ({{ current_user.student_id }})" disabled>
+                    </div>
+
+                    <button type="submit" class="btn btn-cs-primary">
+                        <i class="bi bi-save me-1"></i> Save Profile Changes
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

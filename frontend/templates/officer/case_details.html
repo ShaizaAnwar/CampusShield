@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import status_badge, priority_badge %}
+
+{% block title %}Case {{ case.reference_number }}{% endblock %}
+
+{% block content %}
+<div class="cs-page-header">
+    <div>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+            <span class="cs-ref-id fs-6">{{ case.reference_number }}</span>
+            {{ status_badge(case.status) }}
+            {{ priority_badge(case.priority) }}
+        </div>
+        <h1 class="cs-page-title">{{ case.subject }}</h1>
+        <p class="cs-page-subtitle">{{ case.category }} &bull; Submitted {{ case.created_at }}</p>
+    </div>
+    <a href="{{ url_for('officer.assigned_complaints') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i> Back to Assigned Cases
+    </a>
+</div>
+
+<div class="row g-4">
+    <!-- Left Column: Complaint Information & Investigation Update Form -->
+    <div class="col-lg-8">
+        <div class="cs-card mb-4">
+            <div class="cs-card-header">
+                <h2 class="cs-card-title">Confidential Complaint Report</h2>
+                <span class="badge bg-light text-secondary border">Assigned Officer Access</span>
+            </div>
+            <div class="cs-card-body">
+                <p class="mb-3">{{ case.description }}</p>
+
+                {% if case.additional_info %}
+                <div class="p-3 rounded bg-light border small mb-3">
+                    <div class="fw-semibold text-dark mb-1">Additional Student Information</div>
+                    <div class="text-muted">{{ case.additional_info }}</div>
+                </div>
+                {% endif %}
+
+                <div class="row g-3 pt-3 border-top small">
+                    <div class="col-sm-4">
+                        <div class="text-muted">Submitted By</div>
+                        <div class="fw-medium">{{ case.student_name }}</div>
+                        <div class="text-muted" style="font-size: 0.78rem;">{{ case.student_email }}</div>
+                    </div>
+                    <div class="col-sm-4">
+                        <div class="text-muted">Incident Date</div>
+                        <div class="fw-medium">{{ case.incident_date or 'Not specified' }}</div>
+                    </div>
+                    <div class="col-sm-4">
+                        <div class="text-muted">Location / Department</div>
+                        <div class="fw-medium">{{ case.location or 'Not specified' }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Investigation Update Form -->
+        <div class="cs-card">
+            <div class="cs-card-header">
+                <h2 class="cs-card-title"><i class="bi bi-journal-check me-2 text-primary"></i>Update Investigation &amp; Status</h2>
+            </div>
+            <div class="cs-card-body">
+                <form method="POST" action="{{ url_for('officer.case_details', reference_number=case.reference_number) }}" class="needs-validation" novalidate>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="caseStatusSelect" class="form-label fw-medium small">Complaint Status <span class="text-danger">*</span></label>
+                            <select id="caseStatusSelect" name="status" class="form-select" required>
+                                {% for st in status_options %}
+                                    <option value="{{ st }}" {% if form_values.status == st %}selected{% endif %}>{{ st }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="casePrioritySelect" class="form-label fw-medium small">Priority Level <span class="text-danger">*</span></label>
+                            <select id="casePrioritySelect" name="priority" class="form-select" required>
+                                {% for prio in priority_options %}
+                                    <option value="{{ prio }}" {% if form_values.priority == prio %}selected{% endif %}>{{ prio }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-12">
+                            <label for="internalNoteInput" class="form-label fw-medium small">
+                                Internal Investigation Note <span class="badge bg-light text-secondary border ms-1">Officer Only &mdash; Hidden from Student</span>
+                            </label>
+                            <textarea id="internalNoteInput" name="internal_note" rows="3" class="form-control" placeholder="Record confidential findings, interview summaries, or internal evidence notes...">{{ form_values.internal_note }}</textarea>
+                        </div>
+
+                        <div class="col-12">
+                            <label for="studentUpdateInput" class="form-label fw-medium small">
+                                Student-Visible Progress Update <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-1">Visible to Student</span>
+                            </label>
+                            <textarea id="studentUpdateInput" name="student_update" rows="3" class="form-control" placeholder="Write a clear, appropriate progress update for the reporting student...">{{ form_values.student_update }}</textarea>
+                        </div>
+
+                        <div class="col-12">
+                            <label for="caseDecisionInput" class="form-label fw-medium small">Final Decision / Resolution</label>
+                            <textarea id="caseDecisionInput" name="decision" rows="3" class="form-control" minlength="10" placeholder="Enter final determination or resolution summary...">{{ form_values.decision }}</textarea>
+                            <div id="decisionRequiredHint" class="form-text">Optional while investigation is open; required when Resolved or Closed.</div>
+                        </div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="submit" class="btn btn-cs-primary px-4">
+                            <i class="bi bi-save me-1"></i> Save Case Update
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Internal Notes, Student Updates, and Status History -->
+    <div class="col-lg-4">
+        <div class="cs-card mb-4">
+            <div class="cs-card-header">
+                <h2 class="cs-card-title">Internal Investigation Notes</h2>
+                <span class="badge bg-light text-secondary border">Private</span>
+            </div>
+            <div class="cs-card-body">
+                {% if case.internal_notes %}
+                    <ul class="cs-timeline">
+                        {% for note in case.internal_notes|reverse %}
+                        <li class="cs-timeline-item">
+                            <span class="cs-timeline-dot"></span>
+                            <div class="small text-muted mb-1">{{ note.timestamp }} &bull; {{ note.author_name }}</div>
+                            <div class="small text-dark">{{ note.note }}</div>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <div class="text-muted small">No internal notes recorded yet.</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="cs-card mb-4">
+            <div class="cs-card-header">
+                <h2 class="cs-card-title">Student-Visible Updates</h2>
+            </div>
+            <div class="cs-card-body">
+                {% if case.student_updates %}
+                    <ul class="cs-timeline">
+                        {% for upd in case.student_updates|reverse %}
+                        <li class="cs-timeline-item">
+                            <span class="cs-timeline-dot"></span>
+                            <div class="small text-muted mb-1">{{ upd.timestamp }}</div>
+                            <div class="small text-dark">{{ upd.message }}</div>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <div class="text-muted small">No student-visible updates posted yet.</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="cs-card">
+            <div class="cs-card-header">
+                <h2 class="cs-card-title">Status History</h2>
+            </div>
+            <div class="cs-card-body">
+                <ul class="cs-timeline">
+                    {% for item in case.status_history|reverse %}
+                    <li class="cs-timeline-item">
+                        <span class="cs-timeline-dot"></span>
+                        <div class="mb-1">{{ status_badge(item.status) }}</div>
+                        <div class="small text-muted mb-1">{{ item.timestamp }}</div>
+                        <div class="small text-dark">{{ item.note }}</div>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

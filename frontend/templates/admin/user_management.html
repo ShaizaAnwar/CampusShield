@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import status_badge, role_badge, pagination_nav %}
+
+{% block title %}User Management{% endblock %}
+
+{% block content %}
+<div class="cs-page-header">
+    <div>
+        <h1 class="cs-page-title">User Management</h1>
+        <p class="cs-page-subtitle">View registered users, activate or deactivate accounts, and manage roles</p>
+    </div>
+    <button type="button" class="btn btn-cs-primary btn-sm" data-bs-toggle="modal" data-bs-target="#createUserModal">
+        <i class="bi bi-person-plus me-1"></i> Create User Account
+    </button>
+</div>
+
+<div class="cs-card mb-4">
+    <div class="cs-card-body">
+        <form method="GET" action="{{ url_for('admin.user_management') }}" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label for="userSearch" class="form-label small fw-medium text-muted mb-1">Search Users</label>
+                <input type="text" id="userSearch" name="q" class="form-control form-control-sm" placeholder="Name, email, student ID, or department..." value="{{ filters.q }}">
+            </div>
+            <div class="col-md-3">
+                <label for="userRoleFilter" class="form-label small fw-medium text-muted mb-1">Role</label>
+                <select id="userRoleFilter" name="role" class="form-select form-select-sm">
+                    <option value="">All Roles</option>
+                    {% for r in valid_roles %}
+                        <option value="{{ r }}" {% if filters.role == r %}selected{% endif %}>{{ r }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="userStatusFilter" class="form-label small fw-medium text-muted mb-1">Status</label>
+                <select id="userStatusFilter" name="status" class="form-select form-select-sm">
+                    <option value="">All Statuses</option>
+                    <option value="Active" {% if filters.status == 'Active' %}selected{% endif %}>Active</option>
+                    <option value="Inactive" {% if filters.status == 'Inactive' %}selected{% endif %}>Inactive</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-cs-navy flex-grow-1">Filter</button>
+                <a href="{{ url_for('admin.user_management') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="cs-card">
+    <div class="cs-card-header">
+        <h2 class="cs-card-title">Registered Accounts ({{ pagination.total_items }})</h2>
+    </div>
+    <div class="table-responsive">
+        {% if users %}
+        <table class="table cs-table">
+            <thead>
+                <tr>
+                    <th>Full Name</th>
+                    <th>University Email</th>
+                    <th>Student ID</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr>
+                    <td class="fw-medium">{{ u.full_name }}</td>
+                    <td class="small text-muted">{{ u.email }}</td>
+                    <td><span class="cs-ref-id">{{ u.student_id or '—' }}</span></td>
+                    <td>{{ role_badge(u.role) }}</td>
+                    <td>{{ status_badge(u.account_status) }}</td>
+                    <td class="text-end">
+                        <div class="d-inline-flex gap-1">
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-secondary"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#userDetailsModal"
+                                    data-user-name="{{ u.full_name }}"
+                                    data-user-email="{{ u.email }}"
+                                    data-user-student-id="{{ u.student_id or 'N/A' }}"
+                                    data-user-role="{{ u.role }}"
+                                    data-user-dept="{{ u.department or 'Not specified' }}"
+                                    data-user-status="{{ u.account_status }}"
+                                    data-user-created="{{ u.created_at }}">
+                                Details
+                            </button>
+
+                            <form method="POST" action="{{ url_for('admin.toggle_user_status', user_id=u.id) }}" class="d-inline">
+                                {% if u.account_status == 'Active' %}
+                                    <input type="hidden" name="new_status" value="Inactive">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary">Deactivate</button>
+                                {% else %}
+                                    <input type="hidden" name="new_status" value="Active">
+                                    <button type="submit" class="btn btn-sm btn-outline-success">Activate</button>
+                                {% endif %}
+                            </form>
+
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-primary"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#changeRoleModal"
+                                    data-user-id="{{ u.id }}"
+                                    data-user-name="{{ u.full_name }}"
+                                    data-current-role="{{ u.role }}">
+                                Change Role
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="cs-empty-state">
+            <i class="bi bi-people"></i>
+            <p class="fw-medium text-dark mb-1">No matching user accounts</p>
+            <a href="{{ url_for('admin.user_management') }}" class="btn btn-sm btn-outline-secondary mt-2">Clear Filters</a>
+        </div>
+        {% endif %}
+    </div>
+    {{ pagination_nav(pagination, 'admin.user_management', filters) }}
+</div>
+
+{% include 'admin/_change_role_modal.html' %}
+{% include 'admin/_user_modals.html' %}
+{% endblock %}

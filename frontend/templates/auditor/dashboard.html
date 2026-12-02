@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import role_badge %}
+
+{% block title %}Auditor Dashboard{% endblock %}
+
+{% block content %}
+<div class="cs-page-header">
+    <div>
+        <h1 class="cs-page-title">Welcome, {{ current_user.full_name }}</h1>
+        <p class="cs-page-subtitle">Auditor Portal &bull; Read-only oversight of application activity records</p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <span class="cs-badge cs-badge-info py-2 px-3">
+            <i class="bi bi-eye"></i> Read-Only Access
+        </span>
+        <a href="{{ url_for('auditor.audit_logs') }}" class="btn btn-cs-primary btn-sm">
+            View Full Audit Logs
+        </a>
+    </div>
+</div>
+
+<div class="cs-notice-banner mb-4 d-flex align-items-start gap-2">
+    <i class="bi bi-shield-lock-fill text-primary mt-1"></i>
+    <div>
+        <strong>Confidentiality Boundary:</strong> Auditor views display application activity metadata only. Confidential complaint descriptions and student incident narratives are not accessible from this portal.
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="cs-stat-card">
+            <div>
+                <div class="cs-stat-label">Total Recorded Activities</div>
+                <div class="cs-stat-value">{{ stats.total_activities }}</div>
+            </div>
+            <span class="cs-stat-icon navy"><i class="bi bi-list-check"></i></span>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="cs-stat-card">
+            <div>
+                <div class="cs-stat-label">Account Activities</div>
+                <div class="cs-stat-value">{{ stats.account_activities }}</div>
+            </div>
+            <span class="cs-stat-icon blue"><i class="bi bi-person-check"></i></span>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="cs-stat-card">
+            <div>
+                <div class="cs-stat-label">Complaint Workflow Events</div>
+                <div class="cs-stat-value">{{ stats.complaint_activities }}</div>
+            </div>
+            <span class="cs-stat-icon amber"><i class="bi bi-arrow-left-right"></i></span>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="cs-stat-card">
+            <div>
+                <div class="cs-stat-label">Administrative Actions</div>
+                <div class="cs-stat-value">{{ stats.admin_activities }}</div>
+            </div>
+            <span class="cs-stat-icon emerald"><i class="bi bi-sliders"></i></span>
+        </div>
+    </div>
+</div>
+
+<div class="cs-card">
+    <div class="cs-card-header">
+        <h2 class="cs-card-title">Recent Application Activity</h2>
+        <a href="{{ url_for('auditor.audit_logs') }}" class="btn btn-sm btn-outline-secondary">
+            Search &amp; Filter <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+    </div>
+    <div class="table-responsive">
+        {% if recent_logs %}
+        <table class="table cs-table">
+            <thead>
+                <tr>
+                    <th>Date &amp; Time</th>
+                    <th>Activity Type</th>
+                    <th>User</th>
+                    <th>Role</th>
+                    <th>Related Record</th>
+                    <th>Details</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in recent_logs %}
+                <tr>
+                    <td class="text-muted small text-nowrap">{{ log.timestamp }}</td>
+                    <td class="fw-medium">{{ log.action }}</td>
+                    <td>{{ log.user_name }}</td>
+                    <td>{{ role_badge(log.user_role) }}</td>
+                    <td><span class="cs-ref-id">{{ log.related_record_id or '—' }}</span></td>
+                    <td class="small text-muted">{{ log.details }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="cs-empty-state">
+            <i class="bi bi-journal-text"></i>
+            <p class="fw-medium text-dark mb-1">No application activity recorded yet</p>
+            <p class="small mb-0">Account registrations, logins, complaint submissions, and admin updates will appear here.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
