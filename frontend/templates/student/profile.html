@@ -1,86 +1,159 @@
 {% extends 'base.html' %}
-{% from 'partials/macros.html' import status_badge, role_badge %}
+{% from 'partials/macros.html' import role_badge, active_badge %}
 
-{% block title %}Student Profile{% endblock %}
+{% block title %}My profile{% endblock %}
 
 {% block content %}
-<div class="cs-page-header">
-    <div>
-        <h1 class="cs-page-title">Student Profile</h1>
-        <p class="cs-page-subtitle">Manage your personal university account details</p>
-    </div>
-    <a href="{{ url_for('student.dashboard') }}" class="btn btn-outline-secondary btn-sm">
-        <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
-    </a>
+{% set parts = current_user.full_name.split() %}
+{% set user_initials = (parts[0][0] ~ (parts[1][0] if parts|length > 1 else ''))|upper %}
+{% set prefs = current_user.notification_prefs or {'updates': true, 'decisions': true, 'digest': false} %}
+
+<div class="mb-6">
+    <h1 class="text-[1.4rem] font-bold">My profile</h1>
+    <p class="mt-0.5 text-sm text-muted-foreground">Manage your account details and how we contact you.</p>
 </div>
 
-<div class="row g-4">
-    <div class="col-lg-6">
-        <div class="cs-card h-100">
-            <div class="cs-card-header">
-                <h2 class="cs-card-title">Account Summary</h2>
-                {{ status_badge(current_user.account_status) }}
-            </div>
-            <div class="cs-card-body small">
-                <div class="row g-3">
-                    <div class="col-sm-6">
-                        <div class="text-muted">Full Name</div>
-                        <div class="fw-semibold text-dark">{{ current_user.full_name }}</div>
-                    </div>
-                    <div class="col-sm-6">
-                        <div class="text-muted">Student ID</div>
-                        <div class="cs-ref-id">{{ current_user.student_id or 'N/A' }}</div>
-                    </div>
-                    <div class="col-sm-6">
-                        <div class="text-muted">University Email</div>
-                        <div class="fw-medium">{{ current_user.email }}</div>
-                    </div>
-                    <div class="col-sm-6">
-                        <div class="text-muted">Account Role</div>
-                        <div>{{ role_badge(current_user.role) }}</div>
-                    </div>
-                    <div class="col-sm-6">
-                        <div class="text-muted">Department</div>
-                        <div class="fw-medium">{{ current_user.department or 'Not specified' }}</div>
-                    </div>
-                    <div class="col-sm-6">
-                        <div class="text-muted">Registered On</div>
-                        <div class="text-muted">{{ current_user.created_at }}</div>
-                    </div>
+<div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+    <section class="self-start rounded-xl border bg-card p-5 text-card-foreground shadow-card">
+        <div class="flex items-center gap-4">
+            <span class="inline-flex size-16 shrink-0 items-center justify-center rounded-xl bg-navy font-display text-xl font-bold text-navy-foreground dark:bg-primary/30">{{ user_initials }}</span>
+            <div class="min-w-0">
+                <h2 class="truncate text-lg font-bold">{{ current_user.full_name }}</h2>
+                <p class="truncate text-sm text-muted-foreground">{{ current_user.email }}</p>
+                <div class="mt-2 flex flex-wrap gap-2">
+                    {{ role_badge(current_user.role) }}
+                    {{ active_badge(current_user.account_status) }}
                 </div>
             </div>
         </div>
-    </div>
-
-    <div class="col-lg-6">
-        <div class="cs-card h-100">
-            <div class="cs-card-header">
-                <h2 class="cs-card-title">Edit Permitted Details</h2>
+        <dl class="mt-5 divide-y border-t">
+            <div class="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3 py-2 text-sm">
+                <dt class="text-muted-foreground">Student ID</dt>
+                <dd class="font-medium text-foreground">{{ current_user.student_id or 'N/A' }}</dd>
             </div>
-            <div class="cs-card-body">
-                <form method="POST" action="{{ url_for('student.profile') }}" class="needs-validation" novalidate>
-                    <div class="mb-3">
-                        <label for="profileFullName" class="form-label small fw-medium">Full Name <span class="text-danger">*</span></label>
-                        <input type="text" id="profileFullName" name="full_name" class="form-control" minlength="2" value="{{ current_user.full_name }}" required>
-                        <div class="invalid-feedback">Full name must be at least 2 characters.</div>
-                    </div>
+            <div class="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3 py-2 text-sm">
+                <dt class="text-muted-foreground">Department</dt>
+                <dd class="font-medium text-foreground">{{ current_user.department or 'Not specified' }}</dd>
+            </div>
+            <div class="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3 py-2 text-sm">
+                <dt class="text-muted-foreground">Member since</dt>
+                <dd class="font-medium text-foreground">{{ current_user.created_at[:10] }}</dd>
+            </div>
+            <div class="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3 py-2 text-sm">
+                <dt class="text-muted-foreground">Complaints</dt>
+                <dd class="font-medium text-foreground">{{ total_submitted }} submitted</dd>
+            </div>
+        </dl>
+    </section>
 
-                    <div class="mb-3">
-                        <label for="profileDepartment" class="form-label small fw-medium">Department / Program</label>
-                        <input type="text" id="profileDepartment" name="department" class="form-control" value="{{ current_user.department }}">
+    <div class="space-y-6">
+        <section class="rounded-xl border bg-card text-card-foreground shadow-card">
+            <header class="border-b px-5 py-3.5">
+                <h2 class="text-[0.96rem] font-semibold">Personal details</h2>
+            </header>
+            <div class="p-5">
+                <form method="POST" action="{{ url_for('student.profile') }}" class="space-y-5">
+                    <input type="hidden" name="form_action" value="details">
+                    <div class="grid gap-5 sm:grid-cols-2">
+                        <div class="space-y-1.5">
+                            <label for="profName" class="block text-sm font-medium text-foreground">Full name</label>
+                            <input id="profName" value="{{ current_user.full_name }}" readonly class="flex h-10 w-full rounded-md border border-input bg-muted/50 px-3 text-sm text-muted-foreground">
+                            <p class="text-xs text-muted-foreground">Contact the Registry to change your name.</p>
+                        </div>
+                        <div class="space-y-1.5">
+                            <label for="profEmail" class="block text-sm font-medium text-foreground">University email</label>
+                            <input id="profEmail" value="{{ current_user.email }}" readonly class="flex h-10 w-full rounded-md border border-input bg-muted/50 px-3 text-sm text-muted-foreground">
+                        </div>
+                        <div class="space-y-1.5">
+                            <label for="profDept" class="block text-sm font-medium text-foreground">Department</label>
+                            <input id="profDept" name="department" value="{{ current_user.department }}" required class="flex h-10 w-full rounded-md border border-input bg-card px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+                        </div>
+                        <div class="space-y-1.5">
+                            <label for="profPhone" class="block text-sm font-medium text-foreground">Phone number</label>
+                            <input id="profPhone" name="phone" type="tel" value="{{ current_user.phone }}" placeholder="Add a contact number" class="flex h-10 w-full rounded-md border border-input bg-card px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+                            <p class="text-xs text-muted-foreground">Optional. Used only by your case officer.</p>
+                        </div>
                     </div>
-
-                    <div class="mb-3">
-                        <label class="form-label small fw-medium text-muted">University Email &amp; Student ID (Locked)</label>
-                        <input type="text" class="form-control bg-light" value="{{ current_user.email }} ({{ current_user.student_id }})" disabled>
+                    <div class="flex justify-end border-t pt-5">
+                        <button type="submit" class="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">Save changes</button>
                     </div>
-
-                    <button type="submit" class="btn btn-cs-primary">
-                        <i class="bi bi-save me-1"></i> Save Profile Changes
-                    </button>
                 </form>
             </div>
-        </div>
+        </section>
+
+        <section class="rounded-xl border bg-card text-card-foreground shadow-card">
+            <header class="border-b px-5 py-3.5">
+                <h2 class="text-[0.96rem] font-semibold">Notifications</h2>
+            </header>
+            <div class="p-5">
+                <form method="POST" action="{{ url_for('student.profile') }}">
+                    <input type="hidden" name="form_action" value="notifications">
+                    <ul class="divide-y">
+                        <li class="flex items-center justify-between gap-4 py-3">
+                            <label for="prefUpdates" class="min-w-0 cursor-pointer">
+                                <span class="block text-sm font-medium text-foreground">Case updates</span>
+                                <span class="block text-xs text-muted-foreground">When your case officer adds a progress note.</span>
+                            </label>
+                            <input id="prefUpdates" name="pref_updates" type="checkbox" {% if prefs.updates %}checked{% endif %} class="size-4 rounded border border-input accent-primary">
+                        </li>
+                        <li class="flex items-center justify-between gap-4 py-3">
+                            <label for="prefDecisions" class="min-w-0 cursor-pointer">
+                                <span class="block text-sm font-medium text-foreground">Decisions</span>
+                                <span class="block text-xs text-muted-foreground">When a complaint is resolved or closed.</span>
+                            </label>
+                            <input id="prefDecisions" name="pref_decisions" type="checkbox" {% if prefs.decisions %}checked{% endif %} class="size-4 rounded border border-input accent-primary">
+                        </li>
+                        <li class="flex items-center justify-between gap-4 py-3">
+                            <label for="prefDigest" class="min-w-0 cursor-pointer">
+                                <span class="block text-sm font-medium text-foreground">Weekly summary</span>
+                                <span class="block text-xs text-muted-foreground">A weekly email with the status of open complaints.</span>
+                            </label>
+                            <input id="prefDigest" name="pref_digest" type="checkbox" {% if prefs.digest %}checked{% endif %} class="size-4 rounded border border-input accent-primary">
+                        </li>
+                    </ul>
+                    <div class="mt-4 flex justify-end border-t pt-4">
+                        <button type="submit" class="inline-flex h-9 items-center justify-center rounded-md border border-input bg-card px-4 text-sm font-medium text-foreground hover:bg-accent">Save preferences</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <section class="rounded-xl border bg-card text-card-foreground shadow-card">
+            <header class="border-b px-5 py-3.5">
+                <h2 class="text-[0.96rem] font-semibold">Change password</h2>
+            </header>
+            <div class="p-5">
+                <form method="POST" action="{{ url_for('student.profile') }}" data-validate novalidate class="space-y-5">
+                    <input type="hidden" name="form_action" value="password">
+                    <div class="grid gap-5 sm:grid-cols-2">
+                        <div class="space-y-1.5">
+                            <label for="curPw" class="block text-sm font-medium text-foreground">Current password</label>
+                            <div class="relative">
+                                <input id="curPw" name="current_password" type="password" autocomplete="current-password" required class="flex h-10 w-full rounded-md border border-input bg-card px-3 pr-10 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+                                <button type="button" data-toggle-password="curPw" aria-label="Show password" class="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground hover:text-foreground">
+                                    <i data-lucide="eye" data-eye class="size-4"></i>
+                                    <i data-lucide="eye-off" data-eye-off class="hidden size-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="space-y-1.5">
+                            <label for="newPw" class="block text-sm font-medium text-foreground">New password</label>
+                            <div class="relative">
+                                <input id="newPw" name="new_password" type="password" minlength="8" autocomplete="new-password" required class="flex h-10 w-full rounded-md border border-input bg-card px-3 pr-10 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+                                <button type="button" data-toggle-password="newPw" aria-label="Show password" class="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground hover:text-foreground">
+                                    <i data-lucide="eye" data-eye class="size-4"></i>
+                                    <i data-lucide="eye-off" data-eye-off class="hidden size-4"></i>
+                                </button>
+                            </div>
+                            <p class="text-xs text-muted-foreground">Minimum 8 characters.</p>
+                        </div>
+                    </div>
+                    <div class="flex justify-end border-t pt-5">
+                        <button type="submit" class="inline-flex h-9 items-center justify-center rounded-md border border-input bg-card px-4 text-sm font-medium text-foreground hover:bg-accent">Update password</button>
+                    </div>
+                </form>
+            </div>
+        </section>
     </div>
 </div>
 {% endblock %}

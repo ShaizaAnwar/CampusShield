@@ -10,19 +10,23 @@ officer_bp = Blueprint("officer", __name__, url_prefix="/officer")
 case_service = CaseService()
 
 
+@officer_bp.route("")
+@officer_bp.route("/")
 @officer_bp.route("/dashboard")
 @role_required("Case Officer")
 def dashboard():
-    """Render Case Officer Dashboard with live assigned case statistics."""
+    """Render Case Officer Dashboard with live assigned case stats and charts."""
     user = get_current_user()
     stats = case_service.get_officer_dashboard_stats(user["id"])
-    recent_cases, _ = case_service.get_assigned_cases(user["id"], page=1, per_page=6)
+    charts = case_service.get_officer_chart_data(user["id"])
+    recent_cases, _ = case_service.get_assigned_cases(user["id"], page=1, per_page=5)
     return render_template(
         "officer/dashboard.html",
         current_user=user,
         active_role="Case Officer",
         active_page="officer_dashboard",
         stats=stats,
+        charts=charts,
         assigned_cases=recent_cases,
     )
 
@@ -46,6 +50,7 @@ def assigned_complaints():
         page=page,
         per_page=per_page,
     )
+    stats = case_service.get_officer_dashboard_stats(user["id"])
     pagination = build_pagination(page, per_page, total_count)
 
     return render_template(
@@ -54,6 +59,7 @@ def assigned_complaints():
         active_role="Case Officer",
         active_page="officer_cases",
         cases=cases,
+        total_assigned=stats["assigned_cases"],
         pagination=pagination,
         status_options=CASE_STATUS_OPTIONS,
         priority_options=CASE_PRIORITIES,
@@ -93,7 +99,7 @@ def case_details(reference_number: str):
         result = case_service.update_case(reference_number, user, form_values)
         if result["success"]:
             flash(
-                f"Case {reference_number} updated successfully and saved to MongoDB.",
+                f"Case {reference_number} updated and saved.",
                 "success",
             )
             return redirect(

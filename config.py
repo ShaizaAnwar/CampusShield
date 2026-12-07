@@ -3,7 +3,8 @@
 import os
 from dotenv import load_dotenv
 
-load_dotenv()
+BASE_DIR = os.path.abspath(os.path.dirname(__file__))
+load_dotenv(os.path.join(BASE_DIR, ".env"))
 
 
 class Config:
@@ -16,7 +17,7 @@ class Config:
     DEBUG = os.environ.get("FLASK_DEBUG", "True").lower() in ("true", "1", "yes")
     PORT = int(os.environ.get("FLASK_PORT", 5000))
 
-    BASE_DIR = os.path.abspath(os.path.dirname(__file__))
+    BASE_DIR = BASE_DIR
     TEMPLATE_FOLDER = os.path.join(BASE_DIR, "frontend", "templates")
     STATIC_FOLDER = os.path.join(BASE_DIR, "frontend", "static")
 

@@ -1,113 +1,99 @@
 {% extends 'base.html' %}
 {% from 'partials/macros.html' import status_badge, priority_badge, pagination_nav %}
 
-{% block title %}Complaint Assignment{% endblock %}
+{% block title %}Complaint assignment{% endblock %}
 
 {% block content %}
-<div class="cs-page-header">
-    <div>
-        <h1 class="cs-page-title">Complaint Assignment</h1>
-        <p class="cs-page-subtitle">Assign submitted complaints to available Case Officers or reassign active cases</p>
-    </div>
-    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary btn-sm">
-        <i class="bi bi-arrow-left me-1"></i> Admin Dashboard
-    </a>
+<div class="mb-6">
+    <h1 class="text-[1.4rem] font-bold">Complaint assignment</h1>
+    <p class="mt-0.5 text-sm text-muted-foreground">{{ total_unassigned }} complaints awaiting a case officer</p>
 </div>
 
-<div class="cs-card mb-4">
-    <div class="cs-card-body">
-        <form method="GET" action="{{ url_for('admin.complaint_assignment') }}" class="row g-2 align-items-end">
-            <div class="col-md-4">
-                <label for="complaintSearch" class="form-label small fw-medium text-muted mb-1">Search Complaints</label>
-                <input type="text" id="complaintSearch" name="q" class="form-control form-control-sm" placeholder="Reference number, subject, or student..." value="{{ filters.q }}">
-            </div>
-            <div class="col-md-3">
-                <label for="assignmentStateFilter" class="form-label small fw-medium text-muted mb-1">Assignment Status</label>
-                <select id="assignmentStateFilter" name="assignment" class="form-select form-select-sm">
-                    <option value="">All</option>
-                    <option value="unassigned" {% if filters.assignment == 'unassigned' %}selected{% endif %}>Unassigned Only</option>
-                    <option value="assigned" {% if filters.assignment == 'assigned' %}selected{% endif %}>Assigned Only</option>
-                </select>
-            </div>
-            <div class="col-md-3">
-                <label for="complaintStatusFilter" class="form-label small fw-medium text-muted mb-1">Case Status</label>
-                <select id="complaintStatusFilter" name="status" class="form-select form-select-sm">
-                    <option value="">All Statuses</option>
-                    {% for st in statuses %}
-                        <option value="{{ st }}" {% if filters.status == st %}selected{% endif %}>{{ st }}</option>
+<div class="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+    <section class="rounded-xl border bg-card text-card-foreground shadow-card">
+        <header class="border-b px-5 py-3.5">
+            <h2 class="text-[0.96rem] font-semibold">Awaiting assignment</h2>
+        </header>
+        <div class="overflow-x-auto">
+            {% if complaints %}
+            <table class="w-full caption-bottom text-sm">
+                <thead>
+                    <tr class="border-b">
+                        <th class="h-10 px-4 pl-5 text-left align-middle text-xs font-medium text-muted-foreground">Reference</th>
+                        <th class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground">Subject</th>
+                        <th class="hidden h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground lg:table-cell">Category</th>
+                        <th class="hidden h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground sm:table-cell">Priority</th>
+                        <th class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground">Status</th>
+                        <th class="hidden h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground md:table-cell">Submitted</th>
+                        <th class="h-10 px-4 pr-5 text-right align-middle text-xs font-medium text-muted-foreground">Action</th>
+                    </tr>
+                </thead>
+                <tbody class="[&_tr:last-child]:border-0">
+                    {% for c in complaints %}
+                    <tr class="border-b transition-colors hover:bg-muted/50">
+                        <td class="whitespace-nowrap p-4 pl-5 align-middle font-semibold text-heading">{{ c.reference_number }}</td>
+                        <td class="max-w-[16rem] min-w-[9rem] p-4 align-middle">
+                            <span class="line-clamp-2 text-foreground">{{ c.subject }}</span>
+                        </td>
+                        <td class="hidden whitespace-nowrap p-4 align-middle text-muted-foreground lg:table-cell">{{ c.category }}</td>
+                        <td class="hidden p-4 align-middle sm:table-cell">{{ priority_badge(c.priority) }}</td>
+                        <td class="p-4 align-middle">{{ status_badge(c.status) }}</td>
+                        <td class="hidden whitespace-nowrap p-4 align-middle text-muted-foreground md:table-cell">{{ c.created_at[:10] }}</td>
+                        <td class="p-4 pr-5 text-right align-middle">
+                            <button type="button"
+                                    data-open-assign
+                                    data-ref="{{ c.reference_number }}"
+                                    data-subject="{{ c.subject }}"
+                                    data-officer-id=""
+                                    data-priority="{{ c.priority }}"
+                                    class="inline-flex h-8 items-center justify-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90">
+                                Assign
+                            </button>
+                        </td>
+                    </tr>
                     {% endfor %}
-                </select>
+                </tbody>
+            </table>
+            {% else %}
+            <div class="flex flex-col items-center px-4 py-12 text-center">
+                <span class="mb-4 inline-flex size-14 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                    <i data-lucide="check-circle-2" class="size-6"></i>
+                </span>
+                <h3 class="text-base font-semibold">Everything is assigned</h3>
+                <p class="mt-1 max-w-sm text-sm text-muted-foreground">No complaints are waiting for a case officer.</p>
             </div>
-            <div class="col-md-2 d-flex gap-2">
-                <button type="submit" class="btn btn-sm btn-cs-navy flex-grow-1">Filter</button>
-                <a href="{{ url_for('admin.complaint_assignment') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
-            </div>
-        </form>
-    </div>
-</div>
-
-<div class="cs-card">
-    <div class="cs-card-header">
-        <h2 class="cs-card-title">Complaints Queue ({{ pagination.total_items }})</h2>
-    </div>
-    <div class="table-responsive">
-        {% if complaints %}
-        <table class="table cs-table">
-            <thead>
-                <tr>
-                    <th>Reference</th>
-                    <th>Category</th>
-                    <th>Subject</th>
-                    <th>Submitted</th>
-                    <th>Priority</th>
-                    <th>Status</th>
-                    <th>Assigned Officer</th>
-                    <th class="text-end">Action</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for c in complaints %}
-                <tr>
-                    <td><span class="cs-ref-id">{{ c.reference_number }}</span></td>
-                    <td class="small">{{ c.category }}</td>
-                    <td class="text-truncate" style="max-width: 220px;">{{ c.subject }}</td>
-                    <td class="small text-muted">{{ c.created_at }}</td>
-                    <td>{{ priority_badge(c.priority) }}</td>
-                    <td>{{ status_badge(c.status) }}</td>
-                    <td class="small">
-                        {% if c.assigned_officer_name %}
-                            <span class="fw-medium">{{ c.assigned_officer_name }}</span>
-                        {% else %}
-                            <span class="text-muted">Unassigned</span>
-                        {% endif %}
-                    </td>
-                    <td class="text-end">
-                        <button type="button"
-                                class="btn btn-sm btn-outline-primary"
-                                data-bs-toggle="modal"
-                                data-bs-target="#assignComplaintModal"
-                                data-ref="{{ c.reference_number }}"
-                                data-subject="{{ c.subject }}"
-                                data-officer-id="{{ c.assigned_officer_id or '' }}"
-                                data-priority="{{ c.priority }}">
-                            {{ 'Reassign' if c.assigned_officer_id else 'Assign Officer' }}
-                        </button>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-        {% else %}
-        <div class="cs-empty-state">
-            <i class="bi bi-diagram-3"></i>
-            <p class="fw-medium text-dark mb-1">No complaints found</p>
-            <p class="small mb-3">Submitted student complaints will appear here once created.</p>
-            <a href="{{ url_for('admin.complaint_assignment') }}" class="btn btn-sm btn-outline-secondary">Reset Filters</a>
+            {% endif %}
         </div>
-        {% endif %}
-    </div>
-    {{ pagination_nav(pagination, 'admin.complaint_assignment', filters) }}
+        {{ pagination_nav(pagination, 'admin.complaint_assignment', {}) }}
+    </section>
+
+    <section class="self-start rounded-xl border bg-card text-card-foreground shadow-card">
+        <header class="border-b px-5 py-3.5">
+            <h2 class="text-[0.96rem] font-semibold">Officer workload</h2>
+            <p class="mt-0.5 text-xs text-muted-foreground">Open cases per officer</p>
+        </header>
+        <div class="p-5">
+            {% if workloads %}
+            <ul class="space-y-4">
+                {% for w in workloads %}
+                <li>
+                    <div class="flex justify-between gap-3 text-sm">
+                        <span class="min-w-0 truncate font-medium text-foreground">{{ w.name }}</span>
+                        <span class="tabular-nums text-muted-foreground">{{ w.open_cases }} open</span>
+                    </div>
+                    <div class="mt-1.5 h-2 rounded-full bg-muted">
+                        <div class="h-2 rounded-full bg-primary transition-[width]" style="width: {{ ((w.open_cases / max_open) * 100)|round|int }}%"></div>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="text-sm text-muted-foreground">No active Case Officers available.</p>
+            {% endif %}
+        </div>
+    </section>
 </div>
 
+{% set assign_return_to = 'assignments' %}
 {% include 'admin/_assign_modal.html' %}
 {% endblock %}

@@ -17,15 +17,22 @@ def build_user_document(
     student_id: Optional[str] = None,
     department: str = "",
     account_status: str = "Active",
+    phone: str = "",
 ) -> dict:
     """Build a normalized MongoDB document for the `users` collection."""
     now = utc_now_iso()
     doc = {
         "full_name": full_name.strip(),
         "email": email.strip().lower(),
-        "password": password,  # Plain demo credential in this phase (hashing deferred)
+        "password": password,
         "role": role,
         "department": department.strip(),
+        "phone": phone.strip(),
+        "notification_prefs": {
+            "updates": True,
+            "decisions": True,
+            "digest": False,
+        },
         "account_status": account_status,
         "created_at": now,
         "updated_at": now,

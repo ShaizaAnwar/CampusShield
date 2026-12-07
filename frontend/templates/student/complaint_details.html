@@ -1,124 +1,147 @@
 {% extends 'base.html' %}
-{% from 'partials/macros.html' import status_badge %}
+{% from 'partials/macros.html' import status_badge, priority_badge, complaint_tracker %}
 
 {% block title %}Complaint {{ complaint.reference_number }}{% endblock %}
 
 {% block content %}
-<div class="cs-page-header">
-    <div>
-        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-            <span class="cs-ref-id fs-6">{{ complaint.reference_number }}</span>
-            {{ status_badge(complaint.status) }}
-        </div>
-        <h1 class="cs-page-title">{{ complaint.subject }}</h1>
-        <p class="cs-page-subtitle">{{ complaint.category }} &bull; Submitted {{ complaint.created_at }}</p>
+<div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+    <div class="min-w-0">
+        <h1 class="text-[1.4rem] font-bold">{{ complaint.subject }}</h1>
+        <p class="mt-0.5 text-sm text-muted-foreground">Reference {{ complaint.reference_number }} · Submitted {{ complaint.created_at }}</p>
     </div>
-    <a href="{{ url_for('student.my_complaints') }}" class="btn btn-outline-secondary btn-sm">
-        <i class="bi bi-arrow-left me-1"></i> Back to My Complaints
+    <a href="{{ url_for('student.my_complaints') }}" class="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-input bg-card px-4 text-sm font-medium text-foreground hover:bg-accent">
+        <i data-lucide="arrow-left" class="size-4"></i> Back to my complaints
     </a>
 </div>
 
-<div class="row g-4">
-    <div class="col-lg-8">
-        <div class="cs-card mb-4">
-            <div class="cs-card-header">
-                <h2 class="cs-card-title">Submitted Details</h2>
-            </div>
-            <div class="cs-card-body">
-                <p class="mb-3">{{ complaint.description }}</p>
+<section class="rounded-xl border bg-card text-card-foreground shadow-card">
+    <header class="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5">
+        <h2 class="text-[0.96rem] font-semibold">Progress</h2>
+        {{ status_badge(complaint.status) }}
+    </header>
+    <div class="p-5">
+        {{ complaint_tracker(complaint) }}
+    </div>
+</section>
 
+<div class="mt-6 grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+    <div class="space-y-6">
+        <section class="rounded-xl border bg-card text-card-foreground shadow-card">
+            <header class="border-b px-5 py-3.5">
+                <h2 class="text-[0.96rem] font-semibold">What you reported</h2>
+            </header>
+            <div class="p-5">
+                <p class="whitespace-pre-line text-sm leading-relaxed text-foreground">{{ complaint.description }}</p>
                 {% if complaint.additional_info %}
-                <div class="p-3 rounded bg-light border small mb-3">
-                    <div class="fw-semibold text-dark mb-1">Additional Information</div>
-                    <div class="text-muted">{{ complaint.additional_info }}</div>
+                <div class="mt-4 rounded-lg border bg-muted/40 p-3 text-sm">
+                    <p class="font-semibold text-foreground">Additional information</p>
+                    <p class="mt-1 text-muted-foreground">{{ complaint.additional_info }}</p>
                 </div>
                 {% endif %}
-
-                <div class="row g-3 pt-3 border-top small">
-                    <div class="col-sm-4">
-                        <div class="text-muted">Incident Date</div>
-                        <div class="fw-medium">{{ complaint.incident_date or 'Not specified' }}</div>
-                    </div>
-                    <div class="col-sm-4">
-                        <div class="text-muted">Location / Department</div>
-                        <div class="fw-medium">{{ complaint.location or 'Not specified' }}</div>
-                    </div>
-                    <div class="col-sm-4">
-                        <div class="text-muted">Assigned Case Officer</div>
-                        <div class="fw-medium">
-                            {% if complaint.assigned_officer_name %}
-                                {{ complaint.assigned_officer_name }}
-                            {% else %}
-                                <span class="text-muted">Pending Assignment</span>
-                            {% endif %}
-                        </div>
-                    </div>
-                </div>
             </div>
-        </div>
-
-        <!-- Student-Visible Progress Updates -->
-        <div class="cs-card mb-4">
-            <div class="cs-card-header">
-                <h2 class="cs-card-title">Case Progress Updates</h2>
-            </div>
-            <div class="cs-card-body">
-                {% if complaint.student_updates %}
-                    <ul class="cs-timeline">
-                        {% for upd in complaint.student_updates|reverse %}
-                        <li class="cs-timeline-item">
-                            <span class="cs-timeline-dot"></span>
-                            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-                                <span class="small fw-semibold text-dark">{{ upd.author_name }}</span>
-                                {{ status_badge(upd.status) }}
-                                <span class="small text-muted">{{ upd.timestamp }}</span>
-                            </div>
-                            <div class="small text-dark">{{ upd.message }}</div>
-                        </li>
-                        {% endfor %}
-                    </ul>
-                {% else %}
-                    <div class="text-muted small">
-                        <i class="bi bi-clock me-1"></i> Your report has been received. Updates from your assigned Case Officer will appear here.
-                    </div>
-                {% endif %}
-            </div>
-        </div>
+        </section>
 
         {% if complaint.decision %}
-        <div class="cs-card border-success">
-            <div class="cs-card-header bg-success bg-opacity-10">
-                <h2 class="cs-card-title text-success"><i class="bi bi-check2-circle me-2"></i>Final Decision / Resolution</h2>
+        <section class="rounded-xl border border-resolved/40 bg-card text-card-foreground shadow-card">
+            <header class="border-b px-5 py-3.5">
+                <h2 class="text-[0.96rem] font-semibold text-resolved">Decision</h2>
+            </header>
+            <div class="p-5">
+                <p class="text-sm leading-relaxed text-foreground">{{ complaint.decision }}</p>
             </div>
-            <div class="cs-card-body">
-                <p class="mb-0">{{ complaint.decision }}</p>
-            </div>
-        </div>
+        </section>
         {% endif %}
-    </div>
 
-    <div class="col-lg-4">
-        <div class="cs-card">
-            <div class="cs-card-header">
-                <h2 class="cs-card-title">Status History</h2>
-            </div>
-            <div class="cs-card-body">
-                {% if complaint.status_history %}
-                    <ul class="cs-timeline">
-                        {% for item in complaint.status_history|reverse %}
-                        <li class="cs-timeline-item">
-                            <span class="cs-timeline-dot"></span>
-                            <div class="mb-1">{{ status_badge(item.status) }}</div>
-                            <div class="small text-muted mb-1">{{ item.timestamp }}</div>
-                            <div class="small text-dark">{{ item.note }}</div>
-                        </li>
-                        {% endfor %}
-                    </ul>
+        <section class="rounded-xl border bg-card text-card-foreground shadow-card">
+            <header class="border-b px-5 py-3.5">
+                <h2 class="text-[0.96rem] font-semibold">Updates from your case officer</h2>
+            </header>
+            <div class="p-5">
+                {% if complaint.student_updates %}
+                <ol class="space-y-4">
+                    {% for u in complaint.student_updates|reverse %}
+                    <li class="relative border-l-2 border-border pl-4">
+                        <span class="absolute -left-[5px] top-1.5 size-2 rounded-full bg-primary"></span>
+                        <p class="text-sm text-foreground">{{ u.message }}</p>
+                        <p class="mt-0.5 text-xs text-muted-foreground">{{ u.author_name }} · {{ u.timestamp }}</p>
+                    </li>
+                    {% endfor %}
+                </ol>
                 {% else %}
-                    <div class="text-muted small">No status history recorded.</div>
+                <p class="text-sm text-muted-foreground">No updates have been recorded yet.</p>
                 {% endif %}
             </div>
-        </div>
+        </section>
+    </div>
+
+    <div class="space-y-6 self-start">
+        <section class="rounded-xl border bg-card text-card-foreground shadow-card">
+            <header class="border-b px-5 py-3.5">
+                <h2 class="text-[0.96rem] font-semibold">Summary</h2>
+            </header>
+            <div class="p-5">
+                <dl class="divide-y">
+                    <div class="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3 py-2 text-sm">
+                        <dt class="text-muted-foreground">Reference</dt>
+                        <dd class="font-medium text-foreground">{{ complaint.reference_number }}</dd>
+                    </div>
+                    <div class="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3 py-2 text-sm">
+                        <dt class="text-muted-foreground">Category</dt>
+                        <dd class="font-medium text-foreground">{{ complaint.category }}</dd>
+                    </div>
+                    <div class="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3 py-2 text-sm">
+                        <dt class="text-muted-foreground">Priority</dt>
+                        <dd>{{ priority_badge(complaint.priority) }}</dd>
+                    </div>
+                    <div class="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3 py-2 text-sm">
+                        <dt class="text-muted-foreground">Location</dt>
+                        <dd class="font-medium text-foreground">{{ complaint.location or 'Not specified' }}</dd>
+                    </div>
+                    <div class="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3 py-2 text-sm">
+                        <dt class="text-muted-foreground">Incident date</dt>
+                        <dd class="font-medium text-foreground">{{ complaint.incident_date or 'Not specified' }}</dd>
+                    </div>
+                    <div class="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3 py-2 text-sm">
+                        <dt class="text-muted-foreground">Case officer</dt>
+                        <dd class="font-medium text-foreground">{{ complaint.assigned_officer_name or 'Awaiting assignment' }}</dd>
+                    </div>
+                    <div class="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3 py-2 text-sm">
+                        <dt class="text-muted-foreground">Last updated</dt>
+                        <dd class="font-medium text-foreground">{{ complaint.updated_at }}</dd>
+                    </div>
+                    <div class="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3 py-2 text-sm">
+                        <dt class="text-muted-foreground">Identity</dt>
+                        <dd class="font-medium text-foreground">
+                            {% if complaint.anonymous %}
+                                <span class="inline-flex items-center gap-1.5"><i data-lucide="eye-off" class="size-3.5"></i> Hidden from reviewers</span>
+                            {% else %}
+                                Visible to your case officer
+                            {% endif %}
+                        </dd>
+                    </div>
+                </dl>
+            </div>
+        </section>
+
+        <section class="rounded-xl border bg-card text-card-foreground shadow-card">
+            <header class="border-b px-5 py-3.5">
+                <h2 class="text-[0.96rem] font-semibold">Status history</h2>
+            </header>
+            <div class="p-5">
+                {% if complaint.status_history %}
+                <ol class="space-y-4">
+                    {% for item in complaint.status_history|reverse %}
+                    <li class="relative border-l-2 border-border pl-4">
+                        <span class="absolute -left-[5px] top-1.5 size-2 rounded-full bg-primary"></span>
+                        <div class="mb-1">{{ status_badge(item.status) }}</div>
+                        <p class="text-xs text-muted-foreground">{{ item.timestamp }}</p>
+                        <p class="mt-0.5 text-sm text-foreground">{{ item.note }}</p>
+                    </li>
+                    {% endfor %}
+                </ol>
+                {% endif %}
+            </div>
+        </section>
     </div>
 </div>
 {% endblock %}

@@ -1,97 +1,88 @@
 {% extends 'base.html' %}
 {% from 'partials/macros.html' import status_badge, pagination_nav %}
 
-{% block title %}My Complaints{% endblock %}
+{% block title %}My complaints{% endblock %}
 
 {% block content %}
-<div class="cs-page-header">
-    <div>
-        <h1 class="cs-page-title">My Complaints</h1>
-        <p class="cs-page-subtitle">Search, filter, and track all complaints submitted under your account</p>
+<div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+    <div class="min-w-0">
+        <h1 class="text-[1.4rem] font-bold">My complaints</h1>
+        <p class="mt-0.5 text-sm text-muted-foreground">{{ total_submitted }} submitted · {{ pagination.total_items }} shown</p>
     </div>
-    <a href="{{ url_for('student.submit_complaint') }}" class="btn btn-cs-primary">
-        <i class="bi bi-file-earmark-plus me-1"></i> Submit Complaint
+    <a href="{{ url_for('student.submit_complaint') }}" class="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">
+        <i data-lucide="file-plus-2" class="size-4"></i> Submit complaint
     </a>
 </div>
 
-<div class="cs-card mb-4">
-    <div class="cs-card-body">
-        <form method="GET" action="{{ url_for('student.my_complaints') }}" class="row g-2 align-items-end">
-            <div class="col-md-4">
-                <label for="searchQuery" class="form-label small fw-medium text-muted mb-1">Search</label>
-                <input type="text" id="searchQuery" name="q" class="form-control form-control-sm" placeholder="Reference number, subject, or category..." value="{{ filters.q }}">
-            </div>
-            <div class="col-md-3">
-                <label for="categoryFilter" class="form-label small fw-medium text-muted mb-1">Category</label>
-                <select id="categoryFilter" name="category" class="form-select form-select-sm">
-                    <option value="">All Categories</option>
-                    {% for cat in categories %}
-                        <option value="{{ cat }}" {% if filters.category == cat %}selected{% endif %}>{{ cat }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div class="col-md-3">
-                <label for="statusFilter" class="form-label small fw-medium text-muted mb-1">Status</label>
-                <select id="statusFilter" name="status" class="form-select form-select-sm">
-                    <option value="">All Statuses</option>
-                    {% for st in statuses %}
-                        <option value="{{ st }}" {% if filters.status == st %}selected{% endif %}>{{ st }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div class="col-md-2 d-flex gap-2">
-                <button type="submit" class="btn btn-sm btn-cs-navy flex-grow-1">Filter</button>
-                <a href="{{ url_for('student.my_complaints') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
-            </div>
-        </form>
+<form method="GET" action="{{ url_for('student.my_complaints') }}" class="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+    <div class="relative w-full sm:max-w-xs">
+        <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"></i>
+        <input type="text" name="q" value="{{ filters.q }}" aria-label="Search complaints" placeholder="Search by reference or subject" class="flex h-9 w-full rounded-md border border-input bg-card pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring">
     </div>
-</div>
+    <select name="status" aria-label="Filter by status" class="h-9 w-full rounded-md border border-input bg-card px-3 text-sm text-foreground sm:w-44">
+        <option value="">All statuses</option>
+        {% for st in statuses %}
+            <option value="{{ st }}" {% if filters.status == st %}selected{% endif %}>{{ st }}</option>
+        {% endfor %}
+    </select>
+    <select name="category" aria-label="Filter by category" class="h-9 w-full rounded-md border border-input bg-card px-3 text-sm text-foreground sm:w-48">
+        <option value="">All categories</option>
+        {% for cat in categories %}
+            <option value="{{ cat }}" {% if filters.category == cat %}selected{% endif %}>{{ cat }}</option>
+        {% endfor %}
+    </select>
+    <div class="flex gap-2">
+        <button type="submit" class="inline-flex h-9 items-center justify-center rounded-md bg-navy px-4 text-sm font-medium text-navy-foreground transition-colors hover:opacity-90">Filter</button>
+        <a href="{{ url_for('student.my_complaints') }}" class="inline-flex h-9 items-center justify-center rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground hover:bg-accent">Reset</a>
+    </div>
+</form>
 
-<div class="cs-card">
-    <div class="cs-card-header">
-        <h2 class="cs-card-title">Submitted Complaints ({{ pagination.total_items }})</h2>
-    </div>
-    <div class="table-responsive">
+<section class="rounded-xl border bg-card text-card-foreground shadow-card">
+    <div class="overflow-x-auto">
         {% if complaints %}
-        <table class="table cs-table">
+        <table class="w-full caption-bottom text-sm">
             <thead>
-                <tr>
-                    <th>Reference Number</th>
-                    <th>Subject</th>
-                    <th>Category</th>
-                    <th>Submitted Date</th>
-                    <th>Current Status</th>
-                    <th>Last Updated</th>
-                    <th class="text-end">Action</th>
+                <tr class="border-b">
+                    <th class="h-10 px-4 pl-5 text-left align-middle text-xs font-medium text-muted-foreground">Reference</th>
+                    <th class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground">Subject</th>
+                    <th class="hidden h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground lg:table-cell">Category</th>
+                    <th class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground">Status</th>
+                    <th class="hidden h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground md:table-cell">Submitted</th>
+                    <th class="hidden h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground xl:table-cell">Updated</th>
+                    <th class="h-10 px-4 pr-5 text-right align-middle text-xs font-medium text-muted-foreground">Action</th>
                 </tr>
             </thead>
-            <tbody>
-                {% for item in complaints %}
-                <tr>
-                    <td><span class="cs-ref-id">{{ item.reference_number }}</span></td>
-                    <td class="text-truncate" style="max-width: 260px;">{{ item.subject }}</td>
-                    <td>{{ item.category }}</td>
-                    <td class="text-muted small">{{ item.created_at }}</td>
-                    <td>{{ status_badge(item.status) }}</td>
-                    <td class="text-muted small">{{ item.updated_at }}</td>
-                    <td class="text-end">
-                        <a href="{{ url_for('student.complaint_details', reference_number=item.reference_number) }}" class="btn btn-sm btn-outline-primary">
-                            View Details
-                        </a>
+            <tbody class="[&_tr:last-child]:border-0">
+                {% for c in complaints %}
+                <tr class="border-b transition-colors hover:bg-muted/50">
+                    <td class="whitespace-nowrap p-4 pl-5 align-middle">
+                        <a href="{{ url_for('student.complaint_details', reference_number=c.reference_number) }}" class="font-semibold text-primary hover:underline">{{ c.reference_number }}</a>
+                    </td>
+                    <td class="max-w-[16rem] min-w-[9rem] p-4 align-middle">
+                        <span class="line-clamp-2 text-foreground">{{ c.subject }}</span>
+                    </td>
+                    <td class="hidden whitespace-nowrap p-4 align-middle text-muted-foreground lg:table-cell">{{ c.category }}</td>
+                    <td class="p-4 align-middle">{{ status_badge(c.status) }}</td>
+                    <td class="hidden whitespace-nowrap p-4 align-middle text-muted-foreground md:table-cell">{{ c.created_at[:10] }}</td>
+                    <td class="hidden whitespace-nowrap p-4 align-middle text-muted-foreground xl:table-cell">{{ c.updated_at[:10] }}</td>
+                    <td class="p-4 pr-5 text-right align-middle">
+                        <a href="{{ url_for('student.complaint_details', reference_number=c.reference_number) }}" class="inline-flex h-8 items-center justify-center rounded-md border border-input bg-card px-3 text-xs font-medium text-foreground hover:bg-accent">View</a>
                     </td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
         {% else %}
-        <div class="cs-empty-state">
-            <i class="bi bi-folder2-open"></i>
-            <p class="fw-medium text-dark mb-1">No complaints found</p>
-            <p class="small mb-3">Try clearing your filters or submit a new confidential complaint.</p>
-            <a href="{{ url_for('student.my_complaints') }}" class="btn btn-sm btn-outline-secondary">Clear Filters</a>
+        <div class="flex flex-col items-center px-4 py-12 text-center">
+            <span class="mb-4 inline-flex size-14 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                <i data-lucide="search-x" class="size-6"></i>
+            </span>
+            <h3 class="text-base font-semibold">No complaints match</h3>
+            <p class="mt-1 max-w-sm text-sm text-muted-foreground">Try a different search term or clear the filters.</p>
+            <a href="{{ url_for('student.my_complaints') }}" class="mt-5 inline-flex h-9 items-center justify-center rounded-md border border-input bg-card px-4 text-sm font-medium text-foreground hover:bg-accent">Clear filters</a>
         </div>
         {% endif %}
     </div>
     {{ pagination_nav(pagination, 'student.my_complaints', filters) }}
-</div>
+</section>
 {% endblock %}

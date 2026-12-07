@@ -1,155 +1,113 @@
 {% extends 'base.html' %}
-{% from 'partials/macros.html' import status_badge, priority_badge, role_badge %}
+{% from 'partials/macros.html' import stat_card %}
 
-{% block title %}Admin Dashboard{% endblock %}
+{% block title %}Administrator dashboard{% endblock %}
 
 {% block content %}
-<div class="cs-page-header">
-    <div>
-        <h1 class="cs-page-title">Welcome, {{ current_user.full_name }}</h1>
-        <p class="cs-page-subtitle">System Administration &bull; User accounts, roles, and complaint routing</p>
+<div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+    <div class="min-w-0">
+        <h1 class="text-[1.4rem] font-bold">Administrator dashboard</h1>
+        <p class="mt-0.5 text-sm text-muted-foreground">Accounts, roles and complaint workload</p>
     </div>
-    <div class="d-flex gap-2">
-        <a href="{{ url_for('admin.user_management') }}" class="btn btn-outline-secondary btn-sm">
-            <i class="bi bi-people me-1"></i> User Management
+    <div class="flex flex-wrap items-center gap-2">
+        <a href="{{ url_for('admin.user_management') }}" class="inline-flex h-9 items-center justify-center rounded-md border border-input bg-card px-4 text-sm font-medium text-foreground hover:bg-accent">
+            Manage users
         </a>
-        <a href="{{ url_for('admin.complaint_assignment') }}" class="btn btn-cs-primary btn-sm">
-            <i class="bi bi-diagram-3 me-1"></i> Assign Complaints
+        <a href="{{ url_for('admin.complaint_assignment') }}" class="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">
+            Assign complaints
         </a>
     </div>
 </div>
 
-<!-- Live User & Complaint Statistics -->
-<div class="row g-3 mb-4">
-    <div class="col-sm-6 col-xl-3">
-        <div class="cs-stat-card">
-            <div>
-                <div class="cs-stat-label">Registered Users</div>
-                <div class="cs-stat-value">{{ user_stats.total_users }}</div>
-                <div class="small text-muted mt-1">{{ user_stats.active_users }} Active &bull; {{ user_stats.inactive_users }} Inactive</div>
-            </div>
-            <span class="cs-stat-icon navy"><i class="bi bi-people"></i></span>
-        </div>
-    </div>
-    <div class="col-sm-6 col-xl-3">
-        <div class="cs-stat-card">
-            <div>
-                <div class="cs-stat-label">Students / Officers / Auditors</div>
-                <div class="cs-stat-value">{{ user_stats.total_students }} / {{ user_stats.total_officers }} / {{ user_stats.total_auditors }}</div>
-                <div class="small text-muted mt-1">{{ user_stats.total_admins }} Admin(s)</div>
-            </div>
-            <span class="cs-stat-icon blue"><i class="bi bi-person-badge"></i></span>
-        </div>
-    </div>
-    <div class="col-sm-6 col-xl-3">
-        <div class="cs-stat-card">
-            <div>
-                <div class="cs-stat-label">Total Complaints</div>
-                <div class="cs-stat-value">{{ complaint_stats.total_complaints }}</div>
-                <div class="small text-muted mt-1">{{ complaint_stats.unassigned_complaints }} Unassigned</div>
-            </div>
-            <span class="cs-stat-icon amber"><i class="bi bi-folder2"></i></span>
-        </div>
-    </div>
-    <div class="col-sm-6 col-xl-3">
-        <div class="cs-stat-card">
-            <div>
-                <div class="cs-stat-label">Pending / Resolved</div>
-                <div class="cs-stat-value">{{ complaint_stats.pending_complaints }} / {{ complaint_stats.resolved_complaints }}</div>
-                <div class="small text-muted mt-1">Open vs. Completed</div>
-            </div>
-            <span class="cs-stat-icon emerald"><i class="bi bi-check2-circle"></i></span>
-        </div>
-    </div>
+<!-- 5 Role Stat Cards -->
+<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+    {{ stat_card('Total users', user_stats.total_users, 'users', 'primary', user_stats.active_users ~ ' active · ' ~ user_stats.inactive_users ~ ' inactive') }}
+    {{ stat_card('Students', user_stats.total_students, 'graduation-cap', 'progress') }}
+    {{ stat_card('Case officers', user_stats.total_officers, 'clipboard-check', 'resolved') }}
+    {{ stat_card('Auditors', user_stats.total_auditors, 'scroll-text', 'pending') }}
+    {{ stat_card('Administrators', user_stats.total_admins, 'settings-2', 'closed') }}
 </div>
 
-<div class="row g-4">
-    <!-- Complaint Assignment Preview -->
-    <div class="col-lg-7">
-        <div class="cs-card h-100">
-            <div class="cs-card-header">
-                <h2 class="cs-card-title">Recent Complaints &amp; Routing</h2>
-                <a href="{{ url_for('admin.complaint_assignment') }}" class="btn btn-sm btn-outline-secondary">
-                    Manage All <i class="bi bi-arrow-right ms-1"></i>
-                </a>
-            </div>
-            <div class="table-responsive">
-                {% if recent_complaints %}
-                <table class="table cs-table">
-                    <thead>
-                        <tr>
-                            <th>Reference</th>
-                            <th>Category</th>
-                            <th>Status</th>
-                            <th>Assigned Officer</th>
-                            <th class="text-end">Action</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for c in recent_complaints %}
-                        <tr>
-                            <td><span class="cs-ref-id">{{ c.reference_number }}</span></td>
-                            <td class="small">{{ c.category }}</td>
-                            <td>{{ status_badge(c.status) }}</td>
-                            <td class="small">{{ c.assigned_officer_name or 'Unassigned' }}</td>
-                            <td class="text-end">
-                                <button type="button"
-                                        class="btn btn-sm btn-outline-primary"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#assignComplaintModal"
-                                        data-ref="{{ c.reference_number }}"
-                                        data-subject="{{ c.subject }}"
-                                        data-officer-id="{{ c.assigned_officer_id or '' }}"
-                                        data-priority="{{ c.priority }}">
-                                    {{ 'Reassign' if c.assigned_officer_id else 'Assign' }}
-                                </button>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-                {% else %}
-                <div class="cs-empty-state">
-                    <i class="bi bi-folder2"></i>
-                    <p class="fw-medium text-dark mb-1">No complaints submitted yet</p>
-                    <p class="small mb-0">Submitted student complaints will appear here for Case Officer assignment.</p>
-                </div>
-                {% endif %}
-            </div>
+<!-- Charts -->
+<div class="mt-6 grid gap-6 xl:grid-cols-2">
+    <section class="rounded-xl border bg-card text-card-foreground shadow-card">
+        <header class="border-b px-5 py-3.5">
+            <h2 class="text-[0.96rem] font-semibold">User role distribution</h2>
+        </header>
+        <div class="p-5">
+            {% set role_bar_data = [
+                {'name': 'Students', 'value': user_stats.total_students, 'color': 'var(--chart-1)'},
+                {'name': 'Officers', 'value': user_stats.total_officers, 'color': 'var(--chart-2)'},
+                {'name': 'Auditors', 'value': user_stats.total_auditors, 'color': 'var(--chart-3)'},
+                {'name': 'Admins', 'value': user_stats.total_admins, 'color': 'var(--chart-4)'}
+            ] %}
+            <div data-cs-bar='{{ role_bar_data|tojson }}'></div>
         </div>
-    </div>
+    </section>
 
-    <!-- Recent Administrative & Application Activity -->
-    <div class="col-lg-5">
-        <div class="cs-card h-100">
-            <div class="cs-card-header">
-                <h2 class="cs-card-title">Recent Activity</h2>
-            </div>
-            <div class="cs-card-body p-0">
-                {% if recent_logs %}
-                <ul class="list-group list-group-flush">
-                    {% for log in recent_logs %}
-                    <li class="list-group-item px-3 py-2 small">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <span class="fw-semibold text-dark">{{ log.action }}</span>
-                            <span class="text-muted" style="font-size: 0.75rem;">{{ log.timestamp }}</span>
-                        </div>
-                        <div class="text-muted">
-                            {{ log.user_name }} ({{ log.user_role }}) &bull; <span class="cs-ref-id">{{ log.related_record_id or '—' }}</span>
-                        </div>
-                    </li>
-                    {% endfor %}
-                </ul>
-                {% else %}
-                <div class="cs-empty-state">
-                    <i class="bi bi-activity"></i>
-                    <p class="small mb-0">No recent activity recorded.</p>
-                </div>
-                {% endif %}
-            </div>
+    <section class="rounded-xl border bg-card text-card-foreground shadow-card">
+        <header class="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-3.5">
+            <h2 class="text-[0.96rem] font-semibold">Complaints by status</h2>
+            <span class="text-xs text-muted-foreground">{{ complaint_stats.unassigned_complaints }} unassigned</span>
+        </header>
+        <div class="p-5">
+            {% set cs = charts['complaint_status'] %}
+            {% set status_data = [
+                {'name': 'Pending', 'value': cs['Pending'], 'color': 'var(--pending)'},
+                {'name': 'In Progress', 'value': cs['In Progress'], 'color': 'var(--progress)'},
+                {'name': 'Resolved', 'value': cs['Resolved'], 'color': 'var(--resolved)'},
+                {'name': 'Closed', 'value': cs['Closed'], 'color': 'var(--closed)'}
+            ] %}
+            <div data-cs-donut='{{ status_data|tojson }}' data-total-label="complaints"></div>
         </div>
-    </div>
+    </section>
 </div>
 
-{% include 'admin/_assign_modal.html' %}
+<!-- Recent System Activity -->
+<section class="mt-6 rounded-xl border bg-card text-card-foreground shadow-card">
+    <header class="border-b px-5 py-3.5">
+        <h2 class="text-[0.96rem] font-semibold">Recent system activity</h2>
+    </header>
+    <div class="overflow-x-auto">
+        {% if recent_logs %}
+        <table class="w-full caption-bottom text-sm">
+            <thead>
+                <tr class="border-b">
+                    <th class="h-10 px-3 pl-5 text-left align-middle text-xs font-medium text-muted-foreground">Time (UTC)</th>
+                    <th class="h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground">Event</th>
+                    <th class="hidden h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground xl:table-cell">Type</th>
+                    <th class="hidden h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground sm:table-cell">Actor</th>
+                    <th class="hidden h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground lg:table-cell">Target</th>
+                    <th class="h-10 px-3 pr-5 text-left align-middle text-xs font-medium text-muted-foreground">Details</th>
+                </tr>
+            </thead>
+            <tbody class="[&_tr:last-child]:border-0">
+                {% for e in recent_logs %}
+                <tr class="border-b transition-colors hover:bg-muted/50">
+                    <td class="whitespace-nowrap px-3 py-3.5 pl-5 align-middle text-xs text-muted-foreground">{{ e.timestamp }}</td>
+                    <td class="min-w-[8rem] px-3 py-3.5 align-middle font-medium text-foreground">{{ e.action }}</td>
+                    <td class="hidden whitespace-nowrap px-3 py-3.5 align-middle text-muted-foreground xl:table-cell">{{ e.category }}</td>
+                    <td class="hidden whitespace-nowrap px-3 py-3.5 align-middle sm:table-cell">
+                        {{ e.user_name }}
+                        <span class="block text-xs text-muted-foreground">{{ e.user_role }}</span>
+                    </td>
+                    <td class="hidden max-w-[10rem] truncate px-3 py-3.5 align-middle font-mono text-xs lg:table-cell">{{ e.related_record_id or '—' }}</td>
+                    <td class="max-w-[14rem] px-3 py-3.5 pr-5 align-middle text-xs text-muted-foreground">
+                        <span class="line-clamp-2">{{ e.details or '—' }}</span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="flex flex-col items-center px-4 py-12 text-center">
+            <span class="mb-4 inline-flex size-14 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                <i data-lucide="activity" class="size-6"></i>
+            </span>
+            <h3 class="text-base font-semibold">No recent activity</h3>
+            <p class="mt-1 max-w-sm text-sm text-muted-foreground">System actions appear here once recorded.</p>
+        </div>
+        {% endif %}
+    </div>
+</section>
 {% endblock %}

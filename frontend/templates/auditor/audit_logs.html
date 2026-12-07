@@ -1,95 +1,87 @@
 {% extends 'base.html' %}
-{% from 'partials/macros.html' import role_badge, pagination_nav %}
+{% from 'partials/macros.html' import pagination_nav %}
 
-{% block title %}Audit Logs{% endblock %}
+{% block title %}Audit logs{% endblock %}
 
 {% block content %}
-<div class="cs-page-header">
-    <div>
-        <h1 class="cs-page-title">Application Audit Logs</h1>
-        <p class="cs-page-subtitle">Read-only history of user, workflow, and administrative activities</p>
-    </div>
-    <span class="cs-badge cs-badge-info py-2 px-3">
-        <i class="bi bi-eye"></i> Read-Only Access
-    </span>
+<div class="mb-6">
+    <h1 class="text-[1.4rem] font-bold">Audit logs</h1>
+    <p class="mt-0.5 text-sm text-muted-foreground">{{ total_events }} events · {{ pagination.total_items }} shown</p>
 </div>
 
-<div class="cs-card mb-4">
-    <div class="cs-card-body">
-        <form method="GET" action="{{ url_for('auditor.audit_logs') }}" class="row g-2 align-items-end">
-            <div class="col-md-3">
-                <label for="auditSearch" class="form-label small fw-medium text-muted mb-1">Search</label>
-                <input type="text" id="auditSearch" name="q" class="form-control form-control-sm" placeholder="User, record ref, or details..." value="{{ filters.q }}">
-            </div>
-            <div class="col-md-3">
-                <label for="auditActionFilter" class="form-label small fw-medium text-muted mb-1">Activity Type</label>
-                <select id="auditActionFilter" name="action" class="form-select form-select-sm">
-                    <option value="">All Activities</option>
-                    {% for act in available_actions %}
-                        <option value="{{ act }}" {% if filters.action == act %}selected{% endif %}>{{ act }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div class="col-md-2">
-                <label for="auditRoleFilter" class="form-label small fw-medium text-muted mb-1">User Role</label>
-                <select id="auditRoleFilter" name="role" class="form-select form-select-sm">
-                    <option value="">All Roles</option>
-                    {% for r in role_options %}
-                        <option value="{{ r }}" {% if filters.role == r %}selected{% endif %}>{{ r }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div class="col-md-2">
-                <label for="auditDateFilter" class="form-label small fw-medium text-muted mb-1">Date</label>
-                <input type="date" id="auditDateFilter" name="date" class="form-control form-control-sm" value="{{ filters.date }}">
-            </div>
-            <div class="col-md-2 d-flex gap-2">
-                <button type="submit" class="btn btn-sm btn-cs-navy flex-grow-1">Filter</button>
-                <a href="{{ url_for('auditor.audit_logs') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
-            </div>
-        </form>
-    </div>
+<div class="mb-6 flex gap-3 rounded-xl border border-primary/25 bg-accent p-4 text-sm text-accent-foreground">
+    <i data-lucide="eye-off" class="mt-0.5 size-4 shrink-0"></i>
+    <p>
+        <strong>Metadata-only access.</strong> This role shows who did what and when. Complaint content, descriptions and decisions are never displayed here.
+    </p>
 </div>
 
-<div class="cs-card">
-    <div class="cs-card-header">
-        <h2 class="cs-card-title">Recorded Events ({{ pagination.total_items }})</h2>
+<form method="GET" action="{{ url_for('auditor.audit_logs') }}" class="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+    <div class="relative w-full sm:max-w-xs">
+        <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"></i>
+        <input type="text" name="q" value="{{ filters.q }}" aria-label="Search audit logs" placeholder="Search event, actor or target" class="flex h-9 w-full rounded-md border border-input bg-card pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring">
     </div>
-    <div class="table-responsive">
+    <select name="category" aria-label="Filter by type" class="h-9 w-full rounded-md border border-input bg-card px-3 text-sm text-foreground sm:w-48">
+        <option value="">All event types</option>
+        {% for cat in audit_categories %}
+            <option value="{{ cat }}" {% if filters.category == cat %}selected{% endif %}>{{ cat }}</option>
+        {% endfor %}
+    </select>
+    <select name="action" aria-label="Filter by action" class="h-9 w-full rounded-md border border-input bg-card px-3 text-sm text-foreground sm:w-48">
+        <option value="">All actions</option>
+        {% for act in available_actions %}
+            <option value="{{ act }}" {% if filters.action == act %}selected{% endif %}>{{ act }}</option>
+        {% endfor %}
+    </select>
+    <input type="date" name="date" value="{{ filters.date }}" aria-label="Filter by date" class="h-9 w-full rounded-md border border-input bg-card px-3 text-sm text-foreground sm:w-40">
+    <div class="flex gap-2">
+        <button type="submit" class="inline-flex h-9 items-center justify-center rounded-md bg-navy px-4 text-sm font-medium text-navy-foreground hover:opacity-90">Filter</button>
+        <a href="{{ url_for('auditor.audit_logs') }}" class="inline-flex h-9 items-center justify-center rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground hover:bg-accent">Reset</a>
+    </div>
+</form>
+
+<section class="rounded-xl border bg-card text-card-foreground shadow-card">
+    <div class="overflow-x-auto">
         {% if audit_logs %}
-        <table class="table cs-table">
+        <table class="w-full caption-bottom text-sm">
             <thead>
-                <tr>
-                    <th>Date &amp; Time</th>
-                    <th>Activity Type</th>
-                    <th>User</th>
-                    <th>Role</th>
-                    <th>Related Record</th>
-                    <th>Details</th>
+                <tr class="border-b">
+                    <th class="h-10 px-3 pl-5 text-left align-middle text-xs font-medium text-muted-foreground">Time (UTC)</th>
+                    <th class="h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground">Event</th>
+                    <th class="hidden h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground xl:table-cell">Type</th>
+                    <th class="hidden h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground sm:table-cell">Actor</th>
+                    <th class="hidden h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground lg:table-cell">Target</th>
+                    <th class="h-10 px-3 pr-5 text-left align-middle text-xs font-medium text-muted-foreground">Details</th>
                 </tr>
             </thead>
-            <tbody>
-                {% for log in audit_logs %}
-                <tr>
-                    <td class="text-muted small text-nowrap">{{ log.timestamp }}</td>
-                    <td class="fw-medium">{{ log.action }}</td>
-                    <td>{{ log.user_name }}</td>
-                    <td>{{ role_badge(log.user_role) }}</td>
-                    <td><span class="cs-ref-id">{{ log.related_record_id or '—' }}</span></td>
-                    <td class="small text-muted">{{ log.details }}</td>
+            <tbody class="[&_tr:last-child]:border-0">
+                {% for e in audit_logs %}
+                <tr class="border-b transition-colors hover:bg-muted/50">
+                    <td class="whitespace-nowrap px-3 py-3.5 pl-5 align-middle text-xs text-muted-foreground">{{ e.timestamp }}</td>
+                    <td class="min-w-[8rem] px-3 py-3.5 align-middle font-medium text-foreground">{{ e.action }}</td>
+                    <td class="hidden whitespace-nowrap px-3 py-3.5 align-middle text-muted-foreground xl:table-cell">{{ e.category }}</td>
+                    <td class="hidden whitespace-nowrap px-3 py-3.5 align-middle sm:table-cell">
+                        {{ e.user_name }}
+                        <span class="block text-xs text-muted-foreground">{{ e.user_role }}</span>
+                    </td>
+                    <td class="hidden max-w-[10rem] truncate px-3 py-3.5 align-middle font-mono text-xs lg:table-cell" title="{{ e.related_record_id or '' }}">{{ e.related_record_id or '—' }}</td>
+                    <td class="max-w-[14rem] px-3 py-3.5 pr-5 align-middle text-xs text-muted-foreground">
+                        <span class="line-clamp-2">{{ e.details or '—' }}</span>
+                    </td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
         {% else %}
-        <div class="cs-empty-state">
-            <i class="bi bi-journal-x"></i>
-            <p class="fw-medium text-dark mb-1">No matching activity records</p>
-            <p class="small mb-3">Adjust your search or filter criteria to inspect audit entries.</p>
-            <a href="{{ url_for('auditor.audit_logs') }}" class="btn btn-sm btn-outline-secondary">Clear Filters</a>
+        <div class="flex flex-col items-center px-4 py-12 text-center">
+            <span class="mb-4 inline-flex size-14 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                <i data-lucide="search-x" class="size-6"></i>
+            </span>
+            <h3 class="text-base font-semibold">No events match</h3>
+            <p class="mt-1 max-w-sm text-sm text-muted-foreground">Try a different search term or filter.</p>
         </div>
         {% endif %}
     </div>
     {{ pagination_nav(pagination, 'auditor.audit_logs', filters) }}
-</div>
+</section>
 {% endblock %}

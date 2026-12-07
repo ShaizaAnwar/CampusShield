@@ -1,104 +1,108 @@
 {% extends 'base.html' %}
-{% from 'partials/macros.html' import status_badge, priority_badge %}
+{% from 'partials/macros.html' import stat_card, status_badge, priority_badge %}
 
-{% block title %}Case Officer Dashboard{% endblock %}
+{% block title %}Case officer dashboard{% endblock %}
 
 {% block content %}
-<div class="cs-page-header">
-    <div>
-        <h1 class="cs-page-title">Welcome, {{ current_user.full_name }}</h1>
-        <p class="cs-page-subtitle">Case Officer Portal &bull; Review assigned complaints and manage investigations</p>
+<div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+    <div class="min-w-0">
+        <h1 class="text-[1.4rem] font-bold">Case officer dashboard</h1>
+        <p class="mt-0.5 text-sm text-muted-foreground">Cases assigned to {{ current_user.full_name }}</p>
     </div>
-    <a href="{{ url_for('officer.assigned_complaints') }}" class="btn btn-cs-primary">
-        <i class="bi bi-briefcase me-1"></i> View All Assigned Cases
+    <a href="{{ url_for('officer.assigned_complaints') }}" class="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">
+        Open assigned cases
     </a>
 </div>
 
-<div class="row g-3 mb-4">
-    <div class="col-sm-6 col-xl-3">
-        <div class="cs-stat-card">
-            <div>
-                <div class="cs-stat-label">Total Assigned Cases</div>
-                <div class="cs-stat-value">{{ stats.assigned_cases }}</div>
-            </div>
-            <span class="cs-stat-icon navy"><i class="bi bi-briefcase"></i></span>
-        </div>
-    </div>
-    <div class="col-sm-6 col-xl-3">
-        <div class="cs-stat-card">
-            <div>
-                <div class="cs-stat-label">Pending Cases</div>
-                <div class="cs-stat-value">{{ stats.pending_cases }}</div>
-            </div>
-            <span class="cs-stat-icon blue"><i class="bi bi-hourglass"></i></span>
-        </div>
-    </div>
-    <div class="col-sm-6 col-xl-3">
-        <div class="cs-stat-card">
-            <div>
-                <div class="cs-stat-label">Under Investigation</div>
-                <div class="cs-stat-value">{{ stats.in_progress_cases }}</div>
-            </div>
-            <span class="cs-stat-icon amber"><i class="bi bi-arrow-repeat"></i></span>
-        </div>
-    </div>
-    <div class="col-sm-6 col-xl-3">
-        <div class="cs-stat-card">
-            <div>
-                <div class="cs-stat-label">Resolved Cases</div>
-                <div class="cs-stat-value">{{ stats.resolved_cases }}</div>
-            </div>
-            <span class="cs-stat-icon emerald"><i class="bi bi-check2-circle"></i></span>
-        </div>
-    </div>
+<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    {{ stat_card('Assigned cases', stats.assigned_cases, 'folder-kanban') }}
+    {{ stat_card('Pending', stats.pending_cases, 'clock', 'pending') }}
+    {{ stat_card('In progress', stats.in_progress_cases, 'loader', 'progress') }}
+    {{ stat_card('Resolved', stats.resolved_cases, 'check-circle-2', 'resolved') }}
 </div>
 
-<div class="cs-card">
-    <div class="cs-card-header">
-        <h2 class="cs-card-title">Recently Assigned &amp; Updated Cases</h2>
-        <a href="{{ url_for('officer.assigned_complaints') }}" class="btn btn-sm btn-outline-secondary">
-            Manage Queue <i class="bi bi-arrow-right ms-1"></i>
-        </a>
-    </div>
-    <div class="table-responsive">
+<div class="mt-6 grid gap-6 xl:grid-cols-2">
+    <section class="rounded-xl border bg-card text-card-foreground shadow-card">
+        <header class="border-b px-5 py-3.5">
+            <h2 class="text-[0.96rem] font-semibold">Cases by status</h2>
+        </header>
+        <div class="p-5">
+            {% set status_data = [
+                {'name': 'Pending', 'value': charts['status']['Pending'], 'color': 'var(--pending)'},
+                {'name': 'In Progress', 'value': charts['status']['In Progress'], 'color': 'var(--progress)'},
+                {'name': 'Resolved', 'value': charts['status']['Resolved'], 'color': 'var(--resolved)'},
+                {'name': 'Closed', 'value': charts['status']['Closed'], 'color': 'var(--closed)'}
+            ] %}
+            <div data-cs-donut='{{ status_data|tojson }}' data-total-label="cases"></div>
+        </div>
+    </section>
+
+    <section class="rounded-xl border bg-card text-card-foreground shadow-card">
+        <header class="border-b px-5 py-3.5">
+            <h2 class="text-[0.96rem] font-semibold">Priority distribution</h2>
+        </header>
+        <div class="p-5">
+            {% set prio_data = [
+                {'name': 'Low', 'value': charts['priority']['Low'], 'color': 'var(--closed)'},
+                {'name': 'Medium', 'value': charts['priority']['Medium'], 'color': 'var(--progress)'},
+                {'name': 'High', 'value': charts['priority']['High'], 'color': 'var(--pending)'},
+                {'name': 'Critical', 'value': charts['priority']['Critical'], 'color': 'var(--danger)'}
+            ] %}
+            <div data-cs-bar='{{ prio_data|tojson }}'></div>
+        </div>
+    </section>
+</div>
+
+<section class="mt-6 rounded-xl border bg-card text-card-foreground shadow-card">
+    <header class="border-b px-5 py-3.5">
+        <h2 class="text-[0.96rem] font-semibold">Recent assigned cases</h2>
+    </header>
+    <div class="overflow-x-auto">
         {% if assigned_cases %}
-        <table class="table cs-table">
+        <table class="w-full caption-bottom text-sm">
             <thead>
-                <tr>
-                    <th>Reference</th>
-                    <th>Category</th>
-                    <th>Subject</th>
-                    <th>Assigned Date</th>
-                    <th>Priority</th>
-                    <th>Status</th>
-                    <th class="text-end">Action</th>
+                <tr class="border-b">
+                    <th class="h-10 px-4 pl-5 text-left align-middle text-xs font-medium text-muted-foreground">Reference</th>
+                    <th class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground">Subject</th>
+                    <th class="hidden h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground lg:table-cell">Category</th>
+                    <th class="hidden h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground xl:table-cell">Reported by</th>
+                    <th class="hidden h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground sm:table-cell">Priority</th>
+                    <th class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground">Status</th>
+                    <th class="hidden h-10 px-4 pr-5 text-left align-middle text-xs font-medium text-muted-foreground md:table-cell">Submitted</th>
                 </tr>
             </thead>
-            <tbody>
-                {% for item in assigned_cases %}
-                <tr>
-                    <td><span class="cs-ref-id">{{ item.reference_number }}</span></td>
-                    <td>{{ item.category }}</td>
-                    <td class="text-truncate" style="max-width: 260px;">{{ item.subject }}</td>
-                    <td class="text-muted small">{{ item.assigned_at or item.updated_at }}</td>
-                    <td>{{ priority_badge(item.priority) }}</td>
-                    <td>{{ status_badge(item.status) }}</td>
-                    <td class="text-end">
-                        <a href="{{ url_for('officer.case_details', reference_number=item.reference_number) }}" class="btn btn-sm btn-outline-primary">
-                            Review Case
-                        </a>
+            <tbody class="[&_tr:last-child]:border-0">
+                {% for c in assigned_cases %}
+                <tr class="border-b transition-colors hover:bg-muted/50">
+                    <td class="whitespace-nowrap p-4 pl-5 align-middle">
+                        <a href="{{ url_for('officer.case_details', reference_number=c.reference_number) }}" class="font-semibold text-primary hover:underline">{{ c.reference_number }}</a>
                     </td>
+                    <td class="max-w-[16rem] min-w-[9rem] p-4 align-middle">
+                        <span class="line-clamp-2 text-foreground">{{ c.subject }}</span>
+                    </td>
+                    <td class="hidden whitespace-nowrap p-4 align-middle text-muted-foreground lg:table-cell">{{ c.category }}</td>
+                    <td class="hidden whitespace-nowrap p-4 align-middle text-muted-foreground xl:table-cell">
+                        <span class="inline-flex items-center gap-1.5">
+                            {% if c.anonymous %}<i data-lucide="eye-off" class="size-3.5"></i>{% endif %}
+                            {{ c.reporter_display }}
+                        </span>
+                    </td>
+                    <td class="hidden p-4 align-middle sm:table-cell">{{ priority_badge(c.priority) }}</td>
+                    <td class="p-4 align-middle">{{ status_badge(c.status) }}</td>
+                    <td class="hidden whitespace-nowrap p-4 pr-5 align-middle text-muted-foreground md:table-cell">{{ c.created_at[:10] }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
         {% else %}
-        <div class="cs-empty-state">
-            <i class="bi bi-briefcase"></i>
-            <p class="fw-medium text-dark mb-1">No complaints assigned to you yet</p>
-            <p class="small mb-0">Complaints assigned to you by a System Administrator will appear here.</p>
+        <div class="flex flex-col items-center px-4 py-12 text-center">
+            <span class="mb-4 inline-flex size-14 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                <i data-lucide="inbox" class="size-6"></i>
+            </span>
+            <h3 class="text-base font-semibold">No cases assigned</h3>
+            <p class="mt-1 max-w-sm text-sm text-muted-foreground">Cases assigned to you appear here.</p>
         </div>
         {% endif %}
     </div>
-</div>
+</section>
 {% endblock %}

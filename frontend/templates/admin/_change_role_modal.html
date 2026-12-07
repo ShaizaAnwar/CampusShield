@@ -1,33 +1,30 @@
-<div class="modal fade" id="changeRoleModal" tabindex="-1" aria-labelledby="changeRoleModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <form method="POST" action="{{ url_for('admin.assign_role') }}">
-                <div class="modal-header">
-                    <h5 class="modal-title fs-6 fw-bold" id="changeRoleModalLabel">Change User Role</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+<div id="changeRoleModal" data-modal class="hidden fixed inset-0 z-50 items-center justify-center bg-navy/50 p-4">
+    <div class="w-full max-w-md rounded-xl border bg-card p-6 text-card-foreground shadow-raised">
+        <form method="POST" action="{{ url_for('admin.assign_role') }}">
+            <input type="hidden" name="user_id" id="modalUserIdInput">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h3 class="text-lg font-semibold">Change role</h3>
+                    <p id="modalUserDisplay" class="mt-1 text-sm text-muted-foreground">—</p>
                 </div>
-                <div class="modal-body">
-                    <input type="hidden" name="user_id" id="modalUserIdInput">
+                <button type="button" data-close-modal aria-label="Close" class="rounded-md p-1 text-muted-foreground hover:bg-accent">
+                    <i data-lucide="x" class="size-4"></i>
+                </button>
+            </div>
 
-                    <div class="mb-3">
-                        <div class="small text-muted">Selected Account</div>
-                        <div class="fw-semibold" id="modalUserDisplay">—</div>
-                    </div>
+            <div class="mt-5 space-y-1.5">
+                <label for="modalRoleSelect" class="block text-sm font-medium text-foreground">Role</label>
+                <select id="modalRoleSelect" name="new_role" required class="flex h-10 w-full rounded-md border border-input bg-card px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+                    {% for r in valid_roles %}
+                        <option value="{{ r }}">{{ r }}</option>
+                    {% endfor %}
+                </select>
+            </div>
 
-                    <div class="mb-0">
-                        <label for="modalRoleSelect" class="form-label small fw-medium">Assign New Role</label>
-                        <select id="modalRoleSelect" name="new_role" class="form-select" required>
-                            {% for r in valid_roles %}
-                                <option value="{{ r }}">{{ r }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-cs-primary">Save Role</button>
-                </div>
-            </form>
-        </div>
+            <div class="mt-6 flex justify-end gap-2">
+                <button type="button" data-close-modal class="inline-flex h-9 items-center justify-center rounded-md border border-input bg-card px-4 text-sm font-medium text-foreground hover:bg-accent">Cancel</button>
+                <button type="submit" class="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">Save role</button>
+            </div>
+        </form>
     </div>
 </div>

@@ -1,4 +1,4 @@
-"""Administrator user account management service backed by MongoDB."""
+"""User account management service backed by MongoDB."""
 
 import re
 from typing import Dict, List, Tuple
@@ -12,7 +12,7 @@ EMAIL_REGEX = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
 
 
 class UserService:
-    """Handles user listing, account status updates, profile edits, and admin user creation."""
+    """Handles user listing, profile updates, status updates, and admin user creation."""
 
     def __init__(self):
         self.repository = UserRepository()
@@ -44,13 +44,15 @@ class UserService:
         return self.repository.find_active_officers()
 
     def update_student_profile(
-        self, user_id: str, full_name: str, department: str
+        self, user_id: str, department: str, phone: str = ""
     ) -> Dict:
         """Update permitted profile fields for a logged-in student."""
-        if len((full_name or "").strip()) < 2:
-            return {"success": False, "error": "Full name must be at least 2 characters."}
+        if not (department or "").strip():
+            return {"success": False, "error": "Department cannot be empty."}
 
-        updated = self.repository.update_profile(user_id, full_name, department)
+        updated = self.repository.update_profile(
+            user_id=user_id, department=department, phone=phone
+        )
         if not updated:
             return {"success": False, "error": "User record could not be updated."}
 
@@ -61,9 +63,44 @@ class UserService:
             user_role=user["role"],
             action="Profile Updated",
             related_record_id=user_id,
-            details="Updated profile details",
+            details="Updated department or contact details",
         )
         return {"success": True, "user": user}
+
+    def update_notification_prefs(
+        self, user_id: str, prefs: Dict[str, bool]
+    ) -> Dict:
+        """Persist student notification preferences in MongoDB."""
+        ok = self.repository.update_notification_prefs(user_id, prefs)
+        if not ok:
+            return {"success": False, "error": "Unable to save notification preferences."}
+        return {"success": True}
+
+    def change_student_password(
+        self, user_id: str, current_password: str, new_password: str
+    ) -> Dict:
+        """Verify current demonstration password and store new password."""
+        user = self.repository.find_by_id(user_id)
+        if not user:
+            return {"success": False, "error": "Account not found."}
+        if not current_password or user.get("password") != current_password:
+            return {"success": False, "error": "Current password is incorrect."}
+        if len(new_password or "") < 8:
+            return {
+                "success": False,
+                "error": "New password must be at least 8 characters long.",
+            }
+
+        self.repository.update_password(user_id, new_password)
+        self.audit_service.record_activity(
+            user_id=user_id,
+            user_name=user["full_name"],
+            user_role=user["role"],
+            action="Password Updated",
+            related_record_id=user_id,
+            details="Updated account password",
+        )
+        return {"success": True}
 
     def toggle_user_status(
         self, target_user_id: str, new_status: str, admin_user: dict
@@ -110,8 +147,8 @@ class UserService:
             return {"success": False, "error": "Valid university email is required."}
         if role not in ("Student", "Case Officer", "Auditor", "System Administrator"):
             return {"success": False, "error": "Invalid role selected."}
-        if len(password) < 6:
-            return {"success": False, "error": "Password must be at least 6 characters."}
+        if len(password) < 8:
+            return {"success": False, "error": "Password must be at least 8 characters."}
         if role == "Student" and len(student_id) < 3:
             return {"success": False, "error": "Student ID is required for Student accounts."}
         if self.repository.find_by_email(email):

@@ -1,110 +1,92 @@
 {% extends 'base.html' %}
-{% from 'partials/macros.html' import role_badge %}
+{% from 'partials/macros.html' import stat_card %}
 
-{% block title %}Auditor Dashboard{% endblock %}
+{% block title %}Auditor dashboard{% endblock %}
 
 {% block content %}
-<div class="cs-page-header">
-    <div>
-        <h1 class="cs-page-title">Welcome, {{ current_user.full_name }}</h1>
-        <p class="cs-page-subtitle">Auditor Portal &bull; Read-only oversight of application activity records</p>
+<div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+    <div class="min-w-0">
+        <h1 class="text-[1.4rem] font-bold">Auditor dashboard</h1>
+        <p class="mt-0.5 text-sm text-muted-foreground">Activity across CampusShield over the last 14 days</p>
     </div>
-    <div class="d-flex align-items-center gap-2">
-        <span class="cs-badge cs-badge-info py-2 px-3">
-            <i class="bi bi-eye"></i> Read-Only Access
-        </span>
-        <a href="{{ url_for('auditor.audit_logs') }}" class="btn btn-cs-primary btn-sm">
-            View Full Audit Logs
-        </a>
-    </div>
+    <a href="{{ url_for('auditor.audit_logs') }}" class="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">
+        Open audit logs
+    </a>
 </div>
 
-<div class="cs-notice-banner mb-4 d-flex align-items-start gap-2">
-    <i class="bi bi-shield-lock-fill text-primary mt-1"></i>
-    <div>
-        <strong>Confidentiality Boundary:</strong> Auditor views display application activity metadata only. Confidential complaint descriptions and student incident narratives are not accessible from this portal.
-    </div>
+<div class="mb-6 flex gap-3 rounded-xl border border-primary/25 bg-accent p-4 text-sm text-accent-foreground">
+    <i data-lucide="eye-off" class="mt-0.5 size-4 shrink-0"></i>
+    <p>
+        <strong>Metadata-only access.</strong> This role shows who did what and when. Complaint content, descriptions and decisions are never displayed here.
+    </p>
 </div>
 
-<div class="row g-3 mb-4">
-    <div class="col-sm-6 col-xl-3">
-        <div class="cs-stat-card">
-            <div>
-                <div class="cs-stat-label">Total Recorded Activities</div>
-                <div class="cs-stat-value">{{ stats.total_activities }}</div>
-            </div>
-            <span class="cs-stat-icon navy"><i class="bi bi-list-check"></i></span>
-        </div>
-    </div>
-    <div class="col-sm-6 col-xl-3">
-        <div class="cs-stat-card">
-            <div>
-                <div class="cs-stat-label">Account Activities</div>
-                <div class="cs-stat-value">{{ stats.account_activities }}</div>
-            </div>
-            <span class="cs-stat-icon blue"><i class="bi bi-person-check"></i></span>
-        </div>
-    </div>
-    <div class="col-sm-6 col-xl-3">
-        <div class="cs-stat-card">
-            <div>
-                <div class="cs-stat-label">Complaint Workflow Events</div>
-                <div class="cs-stat-value">{{ stats.complaint_activities }}</div>
-            </div>
-            <span class="cs-stat-icon amber"><i class="bi bi-arrow-left-right"></i></span>
-        </div>
-    </div>
-    <div class="col-sm-6 col-xl-3">
-        <div class="cs-stat-card">
-            <div>
-                <div class="cs-stat-label">Administrative Actions</div>
-                <div class="cs-stat-value">{{ stats.admin_activities }}</div>
-            </div>
-            <span class="cs-stat-icon emerald"><i class="bi bi-sliders"></i></span>
-        </div>
-    </div>
+<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    {{ stat_card('Total audit events', stats.total_activities, 'activity') }}
+    {{ stat_card('Login activity', stats.login_activities, 'log-in', 'progress') }}
+    {{ stat_card('User management', stats.user_activities, 'user-cog', 'pending') }}
+    {{ stat_card('Complaint workflow', stats.complaint_activities, 'workflow', 'resolved') }}
 </div>
 
-<div class="cs-card">
-    <div class="cs-card-header">
-        <h2 class="cs-card-title">Recent Application Activity</h2>
-        <a href="{{ url_for('auditor.audit_logs') }}" class="btn btn-sm btn-outline-secondary">
-            Search &amp; Filter <i class="bi bi-arrow-right ms-1"></i>
-        </a>
+<section class="mt-6 rounded-xl border bg-card text-card-foreground shadow-card">
+    <header class="border-b px-5 py-3.5">
+        <h2 class="text-[0.96rem] font-semibold">Audit activity</h2>
+        <p class="mt-0.5 text-xs text-muted-foreground">Events per day, by type (last 14 days)</p>
+    </header>
+    <div class="p-5">
+        {% set line_series = [
+            {'key': 'logins', 'label': 'Login activity', 'color': 'var(--chart-1)'},
+            {'key': 'complaints', 'label': 'Complaint workflow', 'color': 'var(--chart-3)'},
+            {'key': 'users', 'label': 'User management', 'color': 'var(--chart-2)'}
+        ] %}
+        <div data-cs-line='{{ activity_series|tojson }}' data-cs-series='{{ line_series|tojson }}'></div>
     </div>
-    <div class="table-responsive">
+</section>
+
+<section class="mt-6 rounded-xl border bg-card text-card-foreground shadow-card">
+    <header class="border-b px-5 py-3.5">
+        <h2 class="text-[0.96rem] font-semibold">Recent audit logs</h2>
+    </header>
+    <div class="overflow-x-auto">
         {% if recent_logs %}
-        <table class="table cs-table">
+        <table class="w-full caption-bottom text-sm">
             <thead>
-                <tr>
-                    <th>Date &amp; Time</th>
-                    <th>Activity Type</th>
-                    <th>User</th>
-                    <th>Role</th>
-                    <th>Related Record</th>
-                    <th>Details</th>
+                <tr class="border-b">
+                    <th class="h-10 px-3 pl-5 text-left align-middle text-xs font-medium text-muted-foreground">Time (UTC)</th>
+                    <th class="h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground">Event</th>
+                    <th class="hidden h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground xl:table-cell">Type</th>
+                    <th class="hidden h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground sm:table-cell">Actor</th>
+                    <th class="hidden h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground lg:table-cell">Target</th>
+                    <th class="h-10 px-3 pr-5 text-left align-middle text-xs font-medium text-muted-foreground">Details</th>
                 </tr>
             </thead>
-            <tbody>
-                {% for log in recent_logs %}
-                <tr>
-                    <td class="text-muted small text-nowrap">{{ log.timestamp }}</td>
-                    <td class="fw-medium">{{ log.action }}</td>
-                    <td>{{ log.user_name }}</td>
-                    <td>{{ role_badge(log.user_role) }}</td>
-                    <td><span class="cs-ref-id">{{ log.related_record_id or '—' }}</span></td>
-                    <td class="small text-muted">{{ log.details }}</td>
+            <tbody class="[&_tr:last-child]:border-0">
+                {% for e in recent_logs %}
+                <tr class="border-b transition-colors hover:bg-muted/50">
+                    <td class="whitespace-nowrap px-3 py-3.5 pl-5 align-middle text-xs text-muted-foreground">{{ e.timestamp }}</td>
+                    <td class="min-w-[8rem] px-3 py-3.5 align-middle font-medium text-foreground">{{ e.action }}</td>
+                    <td class="hidden whitespace-nowrap px-3 py-3.5 align-middle text-muted-foreground xl:table-cell">{{ e.category }}</td>
+                    <td class="hidden whitespace-nowrap px-3 py-3.5 align-middle sm:table-cell">
+                        {{ e.user_name }}
+                        <span class="block text-xs text-muted-foreground">{{ e.user_role }}</span>
+                    </td>
+                    <td class="hidden max-w-[10rem] truncate px-3 py-3.5 align-middle font-mono text-xs lg:table-cell">{{ e.related_record_id or '—' }}</td>
+                    <td class="max-w-[14rem] px-3 py-3.5 pr-5 align-middle text-xs text-muted-foreground">
+                        <span class="line-clamp-2">{{ e.details or '—' }}</span>
+                    </td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
         {% else %}
-        <div class="cs-empty-state">
-            <i class="bi bi-journal-text"></i>
-            <p class="fw-medium text-dark mb-1">No application activity recorded yet</p>
-            <p class="small mb-0">Account registrations, logins, complaint submissions, and admin updates will appear here.</p>
+        <div class="flex flex-col items-center px-4 py-12 text-center">
+            <span class="mb-4 inline-flex size-14 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                <i data-lucide="scroll-text" class="size-6"></i>
+            </span>
+            <h3 class="text-base font-semibold">No activity recorded yet</h3>
+            <p class="mt-1 max-w-sm text-sm text-muted-foreground">Application activity will appear here as users interact with CampusShield.</p>
         </div>
         {% endif %}
     </div>
-</div>
+</section>
 {% endblock %}

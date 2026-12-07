@@ -19,6 +19,11 @@ def _serialize_user(doc: Optional[dict]) -> Optional[dict]:
     user["id"] = str(user.pop("_id"))
     user.setdefault("student_id", "")
     user.setdefault("department", "")
+    user.setdefault("phone", "")
+    user.setdefault(
+        "notification_prefs",
+        {"updates": True, "decisions": True, "digest": False},
+    )
     user.setdefault("account_status", "Active")
     return user
 
@@ -113,21 +118,50 @@ class UserRepository:
             "inactive_users": col.count_documents({"account_status": "Inactive"}),
         }
 
-    def update_profile(self, user_id: str, full_name: str, department: str) -> bool:
+    def update_profile(
+        self,
+        user_id: str,
+        department: str,
+        phone: str = "",
+        full_name: Optional[str] = None,
+    ) -> bool:
         """Update permitted profile fields for a user."""
+        try:
+            oid = ObjectId(user_id)
+        except (InvalidId, TypeError):
+            return False
+        updates = {
+            "department": department.strip(),
+            "phone": phone.strip(),
+            "updated_at": utc_now_iso(),
+        }
+        if full_name is not None and full_name.strip():
+            updates["full_name"] = full_name.strip()
+
+        result = self._col().update_one({"_id": oid}, {"$set": updates})
+        return result.matched_count > 0
+
+    def update_notification_prefs(self, user_id: str, prefs: Dict[str, bool]) -> bool:
+        """Persist student notification preferences."""
         try:
             oid = ObjectId(user_id)
         except (InvalidId, TypeError):
             return False
         result = self._col().update_one(
             {"_id": oid},
-            {
-                "$set": {
-                    "full_name": full_name.strip(),
-                    "department": department.strip(),
-                    "updated_at": utc_now_iso(),
-                }
-            },
+            {"$set": {"notification_prefs": prefs, "updated_at": utc_now_iso()}},
+        )
+        return result.matched_count > 0
+
+    def update_password(self, user_id: str, new_password: str) -> bool:
+        """Update account password in MongoDB."""
+        try:
+            oid = ObjectId(user_id)
+        except (InvalidId, TypeError):
+            return False
+        result = self._col().update_one(
+            {"_id": oid},
+            {"$set": {"password": new_password, "updated_at": utc_now_iso()}},
         )
         return result.matched_count > 0
 

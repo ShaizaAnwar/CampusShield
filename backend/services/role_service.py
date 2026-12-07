@@ -14,7 +14,7 @@ from database.repositories.user_repository import UserRepository
 
 
 class RoleService:
-    """Handles user role changes and complaint-to-officer assignments in MongoDB."""
+    """Handles user role changes, complaint routing, and admin charts in MongoDB."""
 
     def __init__(self):
         self.user_repository = UserRepository()
@@ -58,18 +58,53 @@ class RoleService:
         page: int = 1,
         per_page: int = 10,
     ) -> Tuple[List[dict], int]:
-        """Return paginated complaints for Administrator assignment oversight."""
-        return self.complaint_repository.find_all(
+        """Return paginated complaints for Administrator assignment oversight (without description content)."""
+        items, total = self.complaint_repository.find_all(
             status=status_filter,
             assignment_state=assignment_filter,
             search=search_query,
             page=page,
             per_page=per_page,
         )
+        # Ensure System Administrator does not automatically receive confidential narrative descriptions
+        sanitized: List[dict] = []
+        for item in items:
+            row = dict(item)
+            row.pop("description", None)
+            row.pop("internal_notes", None)
+            row.pop("additional_info", None)
+            if row.get("anonymous"):
+                row["student_name"] = "Anonymous reporter"
+                row["student_email"] = "Hidden"
+                row["reporter_display"] = "Anonymous reporter"
+            sanitized.append(row)
+        return sanitized, total
 
     def get_admin_complaint_stats(self) -> Dict[str, int]:
         """Return global complaint counts from MongoDB."""
         return self.complaint_repository.get_admin_stats()
+
+    def get_admin_chart_data(self) -> Dict[str, Dict[str, int]]:
+        """Return complaint status breakdown for Admin Dashboard DonutChart."""
+        return {
+            "complaint_status": self.complaint_repository.get_status_chart_counts(),
+        }
+
+    def get_officer_workloads(self) -> List[Dict]:
+        """Return active Case Officers with their current open case count."""
+        officers = self.user_repository.find_active_officers()
+        counts = self.complaint_repository.get_officer_open_counts()
+        workloads = []
+        for off in officers:
+            workloads.append(
+                {
+                    "id": off["id"],
+                    "name": off["full_name"],
+                    "department": off.get("department", ""),
+                    "open_cases": counts.get(off["id"], 0),
+                }
+            )
+        return workloads
 
     def assign_complaint_to_officer(
         self,

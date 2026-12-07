@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import status_badge, priority_badge, pagination_nav %}
+
+{% block title %}Complaint management{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+    <h1 class="text-[1.4rem] font-bold">Complaint management</h1>
+    <p class="mt-0.5 text-sm text-muted-foreground">{{ total_complaints }} complaints · {{ pagination.total_items }} shown</p>
+</div>
+
+<form method="GET" action="{{ url_for('admin.complaint_management') }}" class="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+    <div class="relative w-full sm:max-w-xs">
+        <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"></i>
+        <input type="text" name="q" value="{{ filters.q }}" aria-label="Search complaints" placeholder="Search by reference or subject" class="flex h-9 w-full rounded-md border border-input bg-card pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+    </div>
+    <select name="status" aria-label="Filter by status" class="h-9 w-full rounded-md border border-input bg-card px-3 text-sm text-foreground sm:w-48">
+        <option value="">All statuses</option>
+        {% for st in statuses %}
+            <option value="{{ st }}" {% if filters.status == st %}selected{% endif %}>{{ st }}</option>
+        {% endfor %}
+    </select>
+    <div class="flex gap-2">
+        <button type="submit" class="inline-flex h-9 items-center justify-center rounded-md bg-navy px-4 text-sm font-medium text-navy-foreground hover:opacity-90">Filter</button>
+        <a href="{{ url_for('admin.complaint_management') }}" class="inline-flex h-9 items-center justify-center rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground hover:bg-accent">Reset</a>
+    </div>
+</form>
+
+<section class="rounded-xl border bg-card text-card-foreground shadow-card">
+    <div class="overflow-x-auto">
+        {% if complaints %}
+        <table class="w-full caption-bottom text-sm">
+            <thead>
+                <tr class="border-b">
+                    <th class="h-10 px-3 pl-5 text-left align-middle text-xs font-medium text-muted-foreground">Reference</th>
+                    <th class="h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground">Subject</th>
+                    <th class="hidden h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground xl:table-cell">Category</th>
+                    <th class="hidden h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground 2xl:table-cell">Reported by</th>
+                    <th class="hidden h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground md:table-cell">Case officer</th>
+                    <th class="hidden h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground sm:table-cell">Priority</th>
+                    <th class="h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground">Status</th>
+                    <th class="hidden h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground xl:table-cell">Submitted</th>
+                    <th class="h-10 px-3 pr-5 text-right align-middle text-xs font-medium text-muted-foreground">Action</th>
+                </tr>
+            </thead>
+            <tbody class="[&_tr:last-child]:border-0">
+                {% for c in complaints %}
+                <tr class="border-b transition-colors hover:bg-muted/50">
+                    <td class="whitespace-nowrap px-3 py-3.5 pl-5 align-middle font-semibold text-heading">{{ c.reference_number }}</td>
+                    <td class="max-w-[14rem] min-w-[8rem] px-3 py-3.5 align-middle">
+                        <span class="line-clamp-2 text-foreground">{{ c.subject }}</span>
+                    </td>
+                    <td class="hidden whitespace-nowrap px-3 py-3.5 align-middle text-muted-foreground xl:table-cell">{{ c.category }}</td>
+                    <td class="hidden whitespace-nowrap px-3 py-3.5 align-middle text-muted-foreground 2xl:table-cell">
+                        <span class="inline-flex items-center gap-1.5">
+                            {% if c.anonymous %}<i data-lucide="eye-off" class="size-3.5"></i>{% endif %}
+                            {{ c.reporter_display }}
+                        </span>
+                    </td>
+                    <td class="hidden whitespace-nowrap px-3 py-3.5 align-middle md:table-cell {{ 'text-pending' if not c.assigned_officer_id else 'text-foreground' }}">
+                        {{ c.assigned_officer_name or 'Unassigned' }}
+                    </td>
+                    <td class="hidden px-3 py-3.5 align-middle sm:table-cell">{{ priority_badge(c.priority) }}</td>
+                    <td class="px-3 py-3.5 align-middle">{{ status_badge(c.status) }}</td>
+                    <td class="hidden whitespace-nowrap px-3 py-3.5 align-middle text-muted-foreground xl:table-cell">{{ c.created_at[:10] }}</td>
+                    <td class="px-3 py-3.5 pr-5 text-right align-middle">
+                        <button type="button"
+                                data-open-assign
+                                data-ref="{{ c.reference_number }}"
+                                data-subject="{{ c.subject }}"
+                                data-officer-id="{{ c.assigned_officer_id or '' }}"
+                                data-priority="{{ c.priority }}"
+                                class="inline-flex h-8 items-center justify-center rounded-md px-3 text-xs font-medium transition-colors {{ 'border border-input bg-card text-foreground hover:bg-accent' if c.assigned_officer_id else 'bg-primary text-primary-foreground hover:bg-primary/90' }}">
+                            {{ 'Reassign' if c.assigned_officer_id else 'Assign' }}
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="flex flex-col items-center px-4 py-12 text-center">
+            <span class="mb-4 inline-flex size-14 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                <i data-lucide="search-x" class="size-6"></i>
+            </span>
+            <h3 class="text-base font-semibold">No complaints match</h3>
+            <p class="mt-1 max-w-sm text-sm text-muted-foreground">Try a different search term or filter.</p>
+        </div>
+        {% endif %}
+    </div>
+    {{ pagination_nav(pagination, 'admin.complaint_management', filters) }}
+</section>
+
+{% set assign_return_to = 'complaints' %}
+{% include 'admin/_assign_modal.html' %}
+{% endblock %}

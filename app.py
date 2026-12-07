@@ -3,6 +3,7 @@
 from flask import Flask, render_template, session
 
 from backend.routes import admin_bp, auditor_bp, main_bp, officer_bp, student_bp
+from backend.utils.helpers import get_portal_notifications
 from config import Config
 from database.connection import DatabaseUnavailableError
 
@@ -24,7 +25,7 @@ def create_app(config_class=Config) -> Flask:
 
     @app.context_processor
     def inject_portal_context():
-        """Inject shared application metadata and active user info from session."""
+        """Inject shared application metadata, session user, and live notices."""
         session_user = None
         if session.get("user_id"):
             session_user = {
@@ -38,6 +39,7 @@ def create_app(config_class=Config) -> Flask:
             "app_name": app.config["APP_NAME"],
             "app_subtitle": app.config["APP_SUBTITLE"],
             "session_user": session_user,
+            "portal_notices": get_portal_notifications(session_user),
         }
 
     @app.errorhandler(DatabaseUnavailableError)
@@ -53,7 +55,7 @@ def create_app(config_class=Config) -> Flask:
 
     @app.errorhandler(404)
     def page_not_found(error):
-        """Render a clean 404 page."""
+        """Render a clean 404 page matching the CampusShield design."""
         return (
             render_template(
                 "404.html",

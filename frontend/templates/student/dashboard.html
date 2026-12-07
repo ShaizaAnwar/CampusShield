@@ -1,112 +1,127 @@
 {% extends 'base.html' %}
-{% from 'partials/macros.html' import status_badge %}
+{% from 'partials/macros.html' import stat_card, status_badge, complaint_tracker %}
 
-{% block title %}Student Dashboard{% endblock %}
+{% block title %}Student dashboard{% endblock %}
 
 {% block content %}
-<div class="cs-page-header">
-    <div>
-        <h1 class="cs-page-title">Welcome, {{ current_user.full_name }}</h1>
-        <p class="cs-page-subtitle">Student Portal &bull; Submit confidential complaints and track case progress</p>
+{% set first_name = current_user.full_name.split()[0] if current_user.full_name else '' %}
+
+<div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+    <div class="min-w-0">
+        <h1 class="text-[1.4rem] font-bold">Welcome back, {{ first_name }}</h1>
+        <p class="mt-0.5 text-sm text-muted-foreground">Here is where your complaints stand today.</p>
     </div>
-    <div class="d-flex gap-2">
-        <a href="{{ url_for('student.my_complaints') }}" class="btn btn-outline-secondary">
-            <i class="bi bi-folder2-open me-1"></i> My Complaints
-        </a>
-        <a href="{{ url_for('student.submit_complaint') }}" class="btn btn-cs-primary">
-            <i class="bi bi-file-earmark-plus me-1"></i> Submit Complaint
+    <div class="flex flex-wrap items-center gap-2">
+        <a href="{{ url_for('student.submit_complaint') }}" class="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">
+            <i data-lucide="file-plus-2" class="size-4"></i> Submit complaint
         </a>
     </div>
 </div>
 
-<!-- Live Statistics from MongoDB -->
-<div class="row g-3 mb-4">
-    <div class="col-sm-6 col-xl-3">
-        <div class="cs-stat-card">
-            <div>
-                <div class="cs-stat-label">Total Submitted</div>
-                <div class="cs-stat-value">{{ stats.total_complaints }}</div>
-            </div>
-            <span class="cs-stat-icon navy"><i class="bi bi-folder2"></i></span>
+<!-- Stat Cards -->
+<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    {{ stat_card('Total complaints', stats.total_complaints, 'clipboard-list', 'primary', 'All time') }}
+    {{ stat_card('Pending', stats.pending_complaints, 'clock', 'pending', 'Awaiting review') }}
+    {{ stat_card('In progress', stats.in_progress_complaints, 'loader', 'progress', 'Under investigation') }}
+    {{ stat_card('Resolved', stats.resolved_complaints, 'check-circle-2', 'resolved', 'Resolved or closed') }}
+</div>
+
+<!-- Chart & Tracking -->
+<div class="mt-6 grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+    <section class="rounded-xl border bg-card text-card-foreground shadow-card">
+        <header class="border-b px-5 py-3.5">
+            <h2 class="text-[0.96rem] font-semibold">Complaints by status</h2>
+            <p class="mt-0.5 text-xs text-muted-foreground">Your complaints, grouped by current status</p>
+        </header>
+        <div class="p-5">
+            {% set chart_data = [
+                {'name': 'Pending', 'value': status_chart['Pending'], 'color': 'var(--pending)'},
+                {'name': 'In Progress', 'value': status_chart['In Progress'], 'color': 'var(--progress)'},
+                {'name': 'Resolved', 'value': status_chart['Resolved'], 'color': 'var(--resolved)'},
+                {'name': 'Closed', 'value': status_chart['Closed'], 'color': 'var(--closed)'}
+            ] %}
+            <div data-cs-donut='{{ chart_data|tojson }}' data-total-label="complaints"></div>
         </div>
-    </div>
-    <div class="col-sm-6 col-xl-3">
-        <div class="cs-stat-card">
-            <div>
-                <div class="cs-stat-label">Pending</div>
-                <div class="cs-stat-value">{{ stats.pending_complaints }}</div>
+    </section>
+
+    <section class="rounded-xl border bg-card text-card-foreground shadow-card">
+        <header class="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5">
+            <div class="min-w-0">
+                <h2 class="text-[0.96rem] font-semibold">Complaint tracking</h2>
+                {% if tracked_complaint %}
+                <p class="mt-0.5 truncate text-xs text-muted-foreground">{{ tracked_complaint.reference_number }} — {{ tracked_complaint.subject }}</p>
+                {% endif %}
             </div>
-            <span class="cs-stat-icon amber"><i class="bi bi-clock"></i></span>
+            {% if tracked_complaint %}
+                {{ status_badge(tracked_complaint.status) }}
+            {% endif %}
+        </header>
+        <div class="p-5">
+            {% if tracked_complaint %}
+                {{ complaint_tracker(tracked_complaint) }}
+                <div class="mt-6 flex justify-end">
+                    <a href="{{ url_for('student.complaint_details', reference_number=tracked_complaint.reference_number) }}" class="inline-flex h-8 items-center justify-center rounded-md border border-input bg-card px-3 text-xs font-medium text-foreground transition-colors hover:bg-accent">
+                        View details
+                    </a>
+                </div>
+            {% else %}
+                <div class="flex flex-col items-center px-4 py-10 text-center">
+                    <span class="mb-3 inline-flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                        <i data-lucide="inbox" class="size-5"></i>
+                    </span>
+                    <h3 class="text-base font-semibold">Nothing to track yet</h3>
+                    <p class="mt-1 max-w-sm text-sm text-muted-foreground">Once you submit a complaint, its progress appears here.</p>
+                </div>
+            {% endif %}
         </div>
-    </div>
-    <div class="col-sm-6 col-xl-3">
-        <div class="cs-stat-card">
-            <div>
-                <div class="cs-stat-label">Under Review</div>
-                <div class="cs-stat-value">{{ stats.under_review }}</div>
-            </div>
-            <span class="cs-stat-icon blue"><i class="bi bi-search"></i></span>
-        </div>
-    </div>
-    <div class="col-sm-6 col-xl-3">
-        <div class="cs-stat-card">
-            <div>
-                <div class="cs-stat-label">Resolved</div>
-                <div class="cs-stat-value">{{ stats.resolved_complaints }}</div>
-            </div>
-            <span class="cs-stat-icon emerald"><i class="bi bi-check2-circle"></i></span>
-        </div>
-    </div>
+    </section>
 </div>
 
 <!-- Recent Complaints Table -->
-<div class="cs-card">
-    <div class="cs-card-header">
-        <h2 class="cs-card-title">Recent Complaints</h2>
-        <a href="{{ url_for('student.my_complaints') }}" class="btn btn-sm btn-outline-secondary">
-            View All <i class="bi bi-arrow-right ms-1"></i>
+<section class="mt-6 rounded-xl border bg-card text-card-foreground shadow-card">
+    <header class="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5">
+        <h2 class="text-[0.96rem] font-semibold">Recent complaints</h2>
+        <a href="{{ url_for('student.my_complaints') }}" class="inline-flex h-8 items-center justify-center rounded-md px-3 text-xs font-medium text-foreground transition-colors hover:bg-accent">
+            View all
         </a>
-    </div>
-    <div class="table-responsive">
+    </header>
+    <div class="overflow-x-auto">
         {% if recent_complaints %}
-        <table class="table cs-table">
-            <thead>
-                <tr>
-                    <th>Reference Number</th>
-                    <th>Category</th>
-                    <th>Subject</th>
-                    <th>Submitted Date</th>
-                    <th>Status</th>
-                    <th class="text-end">Action</th>
+        <table class="w-full caption-bottom text-sm">
+            <thead class="[&_tr]:border-b">
+                <tr class="border-b transition-colors">
+                    <th class="h-10 px-4 pl-5 text-left align-middle text-xs font-medium text-muted-foreground">Reference</th>
+                    <th class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground">Subject</th>
+                    <th class="hidden h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground lg:table-cell">Category</th>
+                    <th class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground">Status</th>
+                    <th class="hidden h-10 px-4 pr-5 text-left align-middle text-xs font-medium text-muted-foreground md:table-cell">Submitted</th>
                 </tr>
             </thead>
-            <tbody>
-                {% for item in recent_complaints %}
-                <tr>
-                    <td><span class="cs-ref-id">{{ item.reference_number }}</span></td>
-                    <td>{{ item.category }}</td>
-                    <td class="text-truncate" style="max-width: 280px;">{{ item.subject }}</td>
-                    <td class="text-muted small">{{ item.created_at }}</td>
-                    <td>{{ status_badge(item.status) }}</td>
-                    <td class="text-end">
-                        <a href="{{ url_for('student.complaint_details', reference_number=item.reference_number) }}" class="btn btn-sm btn-outline-primary">
-                            View Details
-                        </a>
+            <tbody class="[&_tr:last-child]:border-0">
+                {% for c in recent_complaints %}
+                <tr class="border-b transition-colors hover:bg-muted/50">
+                    <td class="whitespace-nowrap p-4 pl-5 align-middle">
+                        <a href="{{ url_for('student.complaint_details', reference_number=c.reference_number) }}" class="font-semibold text-primary hover:underline">{{ c.reference_number }}</a>
                     </td>
+                    <td class="max-w-[16rem] min-w-[9rem] p-4 align-middle">
+                        <span class="line-clamp-2 text-foreground">{{ c.subject }}</span>
+                    </td>
+                    <td class="hidden whitespace-nowrap p-4 align-middle text-muted-foreground lg:table-cell">{{ c.category }}</td>
+                    <td class="p-4 align-middle">{{ status_badge(c.status) }}</td>
+                    <td class="hidden whitespace-nowrap p-4 pr-5 align-middle text-muted-foreground md:table-cell">{{ c.created_at[:10] }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
         {% else %}
-        <div class="cs-empty-state">
-            <i class="bi bi-inbox"></i>
-            <p class="mb-1 fw-medium text-dark">You have not submitted any complaints yet</p>
-            <p class="small mb-3">Submit a confidential report whenever you need university conduct or safety support.</p>
-            <a href="{{ url_for('student.submit_complaint') }}" class="btn btn-sm btn-cs-primary">
-                <i class="bi bi-file-earmark-plus me-1"></i> Submit Complaint
-            </a>
+        <div class="flex flex-col items-center px-4 py-12 text-center">
+            <span class="mb-4 inline-flex size-14 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                <i data-lucide="inbox" class="size-6"></i>
+            </span>
+            <h3 class="text-base font-semibold">No complaints yet</h3>
+            <p class="mt-1 max-w-sm text-sm text-muted-foreground">You have not submitted any complaints.</p>
         </div>
         {% endif %}
     </div>
-</div>
+</section>
 {% endblock %}

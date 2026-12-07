@@ -1,0 +1,262 @@
+{% from 'partials/macros.html' import logo, theme_toggle %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Confidential University Complaint &amp; Incident Reporting — CampusShield</title>
+    {% include 'partials/head_assets.html' %}
+</head>
+<body class="min-h-screen bg-background text-foreground">
+    <div class="min-h-screen bg-background">
+        <header class="sticky top-0 z-30 border-b bg-background/90 backdrop-blur-sm">
+            <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+                <a href="{{ url_for('main.index') }}" aria-label="CampusShield home">
+                    {{ logo() }}
+                </a>
+                <nav class="hidden items-center gap-7 text-sm font-medium text-muted-foreground md:flex" aria-label="Page sections">
+                    <a href="#features" class="transition-colors hover:text-foreground">Features</a>
+                    <a href="#how-it-works" class="transition-colors hover:text-foreground">How it works</a>
+                    <a href="#privacy" class="transition-colors hover:text-foreground">Privacy &amp; security</a>
+                    <a href="#portals" class="transition-colors hover:text-foreground">Portals</a>
+                </nav>
+                <div class="flex items-center gap-2">
+                    {{ theme_toggle('landingThemeMenu') }}
+                    {% if dashboard_url %}
+                        <a href="{{ dashboard_url }}" class="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">
+                            Open dashboard
+                        </a>
+                    {% else %}
+                        <a href="{{ url_for('main.login') }}" class="hidden h-9 items-center justify-center rounded-md px-3 text-sm font-medium text-foreground transition-colors hover:bg-accent sm:inline-flex">
+                            Log in
+                        </a>
+                        <a href="{{ url_for('main.register') }}" class="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">
+                            Register
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </header>
+
+        <main>
+            <!-- Hero -->
+            <section class="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:py-20">
+                <div class="cs-enter">
+                    <span class="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">
+                        <i data-lucide="shield-check" class="size-3.5"></i> Confidential university reporting
+                    </span>
+                    <h1 class="mt-5 font-display text-4xl font-extrabold leading-[1.1] sm:text-5xl">
+                        Raise a concern in confidence. <span class="text-primary">See it through to a decision.</span>
+                    </h1>
+                    <p class="mt-5 max-w-xl text-base text-muted-foreground sm:text-lg">
+                        CampusShield is the university's private channel for complaints and incident reports. Submit a report, follow its progress and receive a recorded outcome — with access limited to the people handling your case.
+                    </p>
+                    <div class="mt-8 flex flex-wrap gap-3">
+                        {% if dashboard_url %}
+                            <a href="{{ dashboard_url }}" class="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-primary px-6 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">
+                                Go to my dashboard <i data-lucide="arrow-right" class="size-4"></i>
+                            </a>
+                        {% else %}
+                            <a href="{{ url_for('main.login') }}" class="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-primary px-6 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">
+                                Log in <i data-lucide="arrow-right" class="size-4"></i>
+                            </a>
+                            <a href="{{ url_for('main.register') }}" class="inline-flex h-11 items-center justify-center rounded-md border border-input bg-card px-6 text-sm font-medium text-foreground transition-colors hover:bg-accent">
+                                Create a student account
+                            </a>
+                        {% endif %}
+                    </div>
+                    <dl class="mt-10 grid max-w-lg grid-cols-3 gap-4 border-t pt-6">
+                        <div>
+                            <dt class="font-display text-2xl font-bold text-heading">4</dt>
+                            <dd class="mt-0.5 text-xs text-muted-foreground">role-based portals</dd>
+                        </div>
+                        <div>
+                            <dt class="font-display text-2xl font-bold text-heading">100%</dt>
+                            <dd class="mt-0.5 text-xs text-muted-foreground">of actions audited</dd>
+                        </div>
+                        <div>
+                            <dt class="font-display text-2xl font-bold text-heading">0</dt>
+                            <dd class="mt-0.5 text-xs text-muted-foreground">complaint text shown to auditors</dd>
+                        </div>
+                    </dl>
+                </div>
+
+                <!-- Shield Illustration -->
+                <div class="relative mx-auto aspect-square w-full max-w-[26rem]" aria-hidden="true">
+                    <div class="absolute inset-[8%] rounded-full border border-border"></div>
+                    <div class="absolute inset-[20%] rounded-full border border-border"></div>
+                    <div class="absolute inset-[14%] rounded-full bg-primary/8 blur-2xl"></div>
+
+                    <svg viewBox="0 0 240 260" class="cs-float absolute inset-[17%] h-[66%] w-[66%] drop-shadow-[0_24px_28px_oklch(0.2_0.06_260/0.28)]">
+                        <defs>
+                            <linearGradient id="cs-shield-face" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0" stop-color="var(--primary)" />
+                                <stop offset="1" stop-color="var(--navy)" />
+                            </linearGradient>
+                        </defs>
+                        <path d="M120 18 L222 60 V128 C222 190 178 240 120 256 C62 240 18 190 18 128 V60 Z" fill="var(--navy)" opacity="0.9" transform="translate(6 8)" />
+                        <path d="M120 10 L222 52 V120 C222 182 178 232 120 248 C62 232 18 182 18 120 V52 Z" fill="url(#cs-shield-face)" />
+                        <path d="M120 10 L18 52 V120 C18 182 62 232 120 248 Z" fill="#FFFFFF" opacity="0.1" />
+                        <path d="M120 30 L204 65 V120 C204 171 168 213 120 228 C72 213 36 171 36 120 V65 Z" fill="none" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="2" />
+                        <path d="M120 86 V168 M92 122 L120 94 L148 122" fill="none" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+
+                    <div class="absolute left-0 top-[16%] flex items-center gap-2.5 rounded-xl border bg-card px-3.5 py-2.5 shadow-raised">
+                        <span class="inline-flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                            <i data-lucide="lock" class="size-4"></i>
+                        </span>
+                        <span class="leading-tight">
+                            <span class="block text-xs font-semibold text-heading">Confidential</span>
+                            <span class="block text-[0.6875rem] text-muted-foreground">Visible to your officer only</span>
+                        </span>
+                    </div>
+
+                    <div class="absolute bottom-[12%] right-0 flex items-center gap-2.5 rounded-xl border bg-card px-3.5 py-2.5 shadow-raised">
+                        <span class="inline-flex size-8 items-center justify-center rounded-lg bg-resolved/12 text-resolved">
+                            <i data-lucide="check-circle-2" class="size-4"></i>
+                        </span>
+                        <span class="leading-tight">
+                            <span class="block text-xs font-semibold text-heading">Tracked workflow</span>
+                            <span class="block text-[0.6875rem] text-muted-foreground">Resolved · decision recorded</span>
+                        </span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Features -->
+            <section id="features" class="scroll-mt-20 border-y bg-card">
+                <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+                    <div class="max-w-2xl">
+                        <p class="text-sm font-semibold text-primary">Platform features</p>
+                        <h2 class="mt-2 text-2xl font-bold sm:text-3xl">Everything a complaint needs, from first report to final decision</h2>
+                    </div>
+                    <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                        {% set features = [
+                            ('file-text', 'Simple, guided reporting', 'Describe what happened in a few clear steps, with the option to stay anonymous.'),
+                            ('search', 'Track every stage', 'See when your complaint is assigned, under investigation and resolved.'),
+                            ('user-check', 'Assigned case officers', 'Each complaint is handled by a named officer from the right university office.'),
+                            ('scroll-text', 'Independent audit trail', 'Sign-ins, role changes and workflow steps are recorded for oversight.'),
+                            ('bar-chart-3', 'Clear dashboards', 'Status, priority and activity charts give each role the picture it needs.'),
+                            ('settings-2', 'Controlled administration', 'Administrators manage accounts, roles and assignments from one place.')
+                        ] %}
+                        {% for icon, title, text in features %}
+                        <article class="cs-lift rounded-xl border bg-background p-5">
+                            <span class="inline-flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                                <i data-lucide="{{ icon }}" class="size-5"></i>
+                            </span>
+                            <h3 class="mt-4 text-base font-semibold">{{ title }}</h3>
+                            <p class="mt-1.5 text-sm text-muted-foreground">{{ text }}</p>
+                        </article>
+                        {% endfor %}
+                    </div>
+                </div>
+            </section>
+
+            <!-- How it works -->
+            <section id="how-it-works" class="mx-auto max-w-6xl scroll-mt-20 px-4 py-16 sm:px-6">
+                <div class="max-w-2xl">
+                    <p class="text-sm font-semibold text-primary">How it works</p>
+                    <h2 class="mt-2 text-2xl font-bold sm:text-3xl">Four steps from report to resolution</h2>
+                </div>
+                <ol class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                    {% set steps = [
+                        ('Submit your complaint', 'Sign in and describe the incident, where and when it happened.'),
+                        ('Assignment', 'An administrator assigns it to a case officer and sets its priority.'),
+                        ('Investigation', 'The officer reviews the case and records progress updates you can follow.'),
+                        ('Decision', 'The case is resolved with a written decision shared with you.')
+                    ] %}
+                    {% for title, text in steps %}
+                    <li class="relative rounded-xl border bg-card p-5 shadow-card">
+                        <span class="font-display text-sm font-bold text-primary">Step {{ loop.index }}</span>
+                        <h3 class="mt-2 text-base font-semibold">{{ title }}</h3>
+                        <p class="mt-1.5 text-sm text-muted-foreground">{{ text }}</p>
+                    </li>
+                    {% endfor %}
+                </ol>
+            </section>
+
+            <!-- Privacy & Security -->
+            <section id="privacy" class="scroll-mt-20 bg-navy text-navy-foreground">
+                <div class="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+                    <div>
+                        <p class="text-sm font-semibold text-navy-muted">Privacy &amp; security</p>
+                        <h2 class="mt-2 text-2xl font-bold text-navy-foreground sm:text-3xl">Built so that only the right people see a complaint</h2>
+                        <p class="mt-4 text-sm text-navy-muted">Every role has a clearly limited view. Oversight is possible without exposing what a student has reported.</p>
+                    </div>
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        {% set privacy_cards = [
+                            ('lock', 'Role-based access', 'Students see only their own complaints. Officers see only the cases assigned to them.'),
+                            ('eye-off', 'Anonymous reporting', 'Hide your identity from reviewers while the case is still investigated.'),
+                            ('shield-check', 'Metadata-only auditing', 'Auditors monitor who did what and when — never the content of a complaint.'),
+                            ('key-round', 'Account oversight', 'University sign-in with recorded access attempts and administrator-controlled access.')
+                        ] %}
+                        {% for icon, title, text in privacy_cards %}
+                        <article class="rounded-xl border border-navy-border bg-navy-foreground/5 p-5">
+                            <i data-lucide="{{ icon }}" class="size-5 text-navy-muted"></i>
+                            <h3 class="mt-3 text-base font-semibold text-navy-foreground">{{ title }}</h3>
+                            <p class="mt-1.5 text-sm text-navy-muted">{{ text }}</p>
+                        </article>
+                        {% endfor %}
+                    </div>
+                </div>
+            </section>
+
+            <!-- Portals -->
+            <section id="portals" class="mx-auto max-w-6xl scroll-mt-20 px-4 py-16 sm:px-6">
+                <div class="max-w-2xl">
+                    <p class="text-sm font-semibold text-primary">Portals</p>
+                    <h2 class="mt-2 text-2xl font-bold sm:text-3xl">One platform, four clearly separated roles</h2>
+                    <p class="mt-2 text-sm text-muted-foreground">Sign in with your university account to access your assigned portal.</p>
+                </div>
+                <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                    {% set portal_cards = [
+                        ('graduation-cap', 'Student', 'Submit and track complaints.', url_for('student.dashboard')),
+                        ('clipboard-check', 'Case Officer', 'Investigate assigned cases.', url_for('officer.dashboard')),
+                        ('scroll-text', 'Auditor', 'Monitor system activity.', url_for('auditor.dashboard')),
+                        ('users', 'Administrator', 'Manage users and assignments.', url_for('admin.dashboard'))
+                    ] %}
+                    {% for icon, title, text, target in portal_cards %}
+                    <a href="{{ target if dashboard_url else url_for('main.login') }}" class="cs-lift group rounded-xl border bg-card p-5 shadow-card">
+                        <span class="inline-flex size-10 items-center justify-center rounded-lg bg-navy text-navy-foreground dark:bg-primary/25">
+                            <i data-lucide="{{ icon }}" class="size-5"></i>
+                        </span>
+                        <h3 class="mt-4 text-base font-semibold">{{ title }}</h3>
+                        <p class="mt-1 text-sm text-muted-foreground">{{ text }}</p>
+                        <span class="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
+                            {{ 'Open portal' if dashboard_url else 'Sign in' }} <i data-lucide="arrow-right" class="size-4 transition-transform group-hover:translate-x-0.5"></i>
+                        </span>
+                    </a>
+                    {% endfor %}
+                </div>
+            </section>
+        </main>
+
+        <footer class="border-t bg-card">
+            <div class="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+                <div>
+                    {{ logo(subtitle=true) }}
+                    <p class="mt-4 max-w-sm text-sm text-muted-foreground">Confidential University Complaint &amp; Incident Reporting System.</p>
+                </div>
+                <div class="text-sm">
+                    <p class="font-semibold text-heading">Platform</p>
+                    <ul class="mt-3 space-y-2 text-muted-foreground">
+                        <li><a href="#features" class="hover:text-foreground">Features</a></li>
+                        <li><a href="#how-it-works" class="hover:text-foreground">How it works</a></li>
+                        <li><a href="#privacy" class="hover:text-foreground">Privacy &amp; security</a></li>
+                    </ul>
+                </div>
+                <div class="text-sm">
+                    <p class="font-semibold text-heading">Account</p>
+                    <ul class="mt-3 space-y-2 text-muted-foreground">
+                        <li><a href="{{ url_for('main.login') }}" class="hover:text-foreground">Log in</a></li>
+                        <li><a href="{{ url_for('main.register') }}" class="hover:text-foreground">Register</a></li>
+                        <li><a href="{{ url_for('main.forgot_password') }}" class="hover:text-foreground">Forgot password</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="border-t px-4 py-4 text-center text-xs text-muted-foreground">University Student &amp; Conduct Portal · CampusShield</div>
+        </footer>
+    </div>
+
+    <script src="{{ url_for('static', filename='vendor/lucide.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

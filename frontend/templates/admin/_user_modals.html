@@ -1,96 +1,109 @@
 <!-- User Details Modal -->
-<div class="modal fade" id="userDetailsModal" tabindex="-1" aria-labelledby="userDetailsModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title fs-6 fw-bold" id="userDetailsModalLabel">Account Details</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+<div id="userDetailsModal" data-modal class="hidden fixed inset-0 z-50 items-center justify-center bg-navy/50 p-4">
+    <div class="w-full max-w-md rounded-xl border bg-card p-6 text-card-foreground shadow-raised">
+        <div class="flex items-center justify-between gap-3 border-b pb-3">
+            <h3 class="text-lg font-semibold">Account details</h3>
+            <button type="button" data-close-modal aria-label="Close" class="rounded-md p-1 text-muted-foreground hover:bg-accent">
+                <i data-lucide="x" class="size-4"></i>
+            </button>
+        </div>
+        <dl class="mt-4 divide-y text-sm">
+            <div class="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3 py-2">
+                <dt class="text-muted-foreground">Full name</dt>
+                <dd id="detailUserName" class="font-medium text-foreground">—</dd>
             </div>
-            <div class="modal-body small">
-                <div class="row g-3">
-                    <div class="col-sm-6">
-                        <div class="text-muted">Full Name</div>
-                        <div class="fw-semibold" id="detailUserName">—</div>
-                    </div>
-                    <div class="col-sm-6">
-                        <div class="text-muted">Role</div>
-                        <div class="fw-semibold" id="detailUserRole">—</div>
-                    </div>
-                    <div class="col-sm-6">
-                        <div class="text-muted">University Email</div>
-                        <div class="fw-medium" id="detailUserEmail">—</div>
-                    </div>
-                    <div class="col-sm-6">
-                        <div class="text-muted">Student ID</div>
-                        <div class="cs-ref-id" id="detailUserStudentId">—</div>
-                    </div>
-                    <div class="col-sm-6">
-                        <div class="text-muted">Department</div>
-                        <div class="fw-medium" id="detailUserDept">—</div>
-                    </div>
-                    <div class="col-sm-6">
-                        <div class="text-muted">Account Status</div>
-                        <div class="fw-semibold" id="detailUserStatus">—</div>
-                    </div>
-                    <div class="col-12">
-                        <div class="text-muted">Created At</div>
-                        <div id="detailUserCreated">—</div>
-                    </div>
-                </div>
+            <div class="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3 py-2">
+                <dt class="text-muted-foreground">Email</dt>
+                <dd id="detailUserEmail" class="break-all font-medium text-foreground">—</dd>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+            <div class="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3 py-2">
+                <dt class="text-muted-foreground">Role</dt>
+                <dd id="detailUserRole" class="font-medium text-foreground">—</dd>
             </div>
+            <div class="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3 py-2">
+                <dt class="text-muted-foreground">Student ID</dt>
+                <dd id="detailUserStudentId" class="font-medium text-foreground">—</dd>
+            </div>
+            <div class="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3 py-2">
+                <dt class="text-muted-foreground">Department</dt>
+                <dd id="detailUserDept" class="font-medium text-foreground">—</dd>
+            </div>
+            <div class="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3 py-2">
+                <dt class="text-muted-foreground">Status</dt>
+                <dd id="detailUserStatus" class="font-medium text-foreground">—</dd>
+            </div>
+            <div class="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3 py-2">
+                <dt class="text-muted-foreground">Created</dt>
+                <dd id="detailUserCreated" class="font-medium text-foreground">—</dd>
+            </div>
+        </dl>
+        <div class="mt-5 flex justify-end">
+            <button type="button" data-close-modal class="inline-flex h-9 items-center justify-center rounded-md border border-input bg-card px-4 text-sm font-medium text-foreground hover:bg-accent">Close</button>
         </div>
     </div>
 </div>
 
+<!-- Toggle Active / Inactive Confirm Modal -->
+<div id="toggleStatusModal" data-modal class="hidden fixed inset-0 z-50 items-center justify-center bg-navy/50 p-4">
+    <div class="w-full max-w-md rounded-xl border bg-card p-6 text-card-foreground shadow-raised">
+        <form method="POST" id="toggleStatusForm" action="#">
+            <input type="hidden" name="new_status" id="toggleNewStatusInput" value="Inactive">
+            <h3 id="toggleModalTitle" class="text-lg font-semibold">Update account status?</h3>
+            <p id="toggleModalDesc" class="mt-2 text-sm text-muted-foreground">—</p>
+            <div class="mt-6 flex justify-end gap-2">
+                <button type="button" data-close-modal class="inline-flex h-9 items-center justify-center rounded-md border border-input bg-card px-4 text-sm font-medium text-foreground hover:bg-accent">Cancel</button>
+                <button type="submit" id="toggleModalSubmit" class="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground">Confirm</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <!-- Create User Modal -->
-<div class="modal fade" id="createUserModal" tabindex="-1" aria-labelledby="createUserModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <form method="POST" action="{{ url_for('admin.create_user') }}" class="needs-validation" novalidate>
-                <div class="modal-header">
-                    <h5 class="modal-title fs-6 fw-bold" id="createUserModalLabel">Create User Account</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+<div id="createUserModal" data-modal class="hidden fixed inset-0 z-50 items-center justify-center bg-navy/50 p-4">
+    <div class="w-full max-w-md rounded-xl border bg-card p-6 text-card-foreground shadow-raised">
+        <form method="POST" action="{{ url_for('admin.create_user') }}" data-validate novalidate>
+            <div class="flex items-center justify-between gap-3 border-b pb-3">
+                <h3 class="text-lg font-semibold">Create user account</h3>
+                <button type="button" data-close-modal aria-label="Close" class="rounded-md p-1 text-muted-foreground hover:bg-accent">
+                    <i data-lucide="x" class="size-4"></i>
+                </button>
+            </div>
+            <div class="mt-4 space-y-3.5">
+                <div class="space-y-1">
+                    <label for="createUserName" class="block text-sm font-medium text-foreground">Full name<span class="ml-0.5 text-danger">*</span></label>
+                    <input id="createUserName" name="full_name" type="text" minlength="2" required class="flex h-9 w-full rounded-md border border-input bg-card px-3 text-sm text-foreground">
                 </div>
-                <div class="modal-body">
-                    <div class="row g-3">
-                        <div class="col-12">
-                            <label for="createUserName" class="form-label small fw-medium">Full Name <span class="text-danger">*</span></label>
-                            <input type="text" id="createUserName" name="full_name" class="form-control" minlength="2" required>
-                        </div>
-                        <div class="col-12">
-                            <label for="createUserEmail" class="form-label small fw-medium">University Email <span class="text-danger">*</span></label>
-                            <input type="email" id="createUserEmail" name="email" class="form-control" required>
-                        </div>
-                        <div class="col-md-6">
-                            <label for="createUserRole" class="form-label small fw-medium">Role <span class="text-danger">*</span></label>
-                            <select id="createUserRole" name="role" class="form-select" required>
-                                {% for r in valid_roles %}
-                                    <option value="{{ r }}" {% if r == 'Case Officer' %}selected{% endif %}>{{ r }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        <div class="col-md-6" id="createStudentIdGroup">
-                            <label for="createUserStudentId" class="form-label small fw-medium">Student ID</label>
-                            <input type="text" id="createUserStudentId" name="student_id" class="form-control" placeholder="Students only">
-                        </div>
-                        <div class="col-12">
-                            <label for="createUserDept" class="form-label small fw-medium">Department</label>
-                            <input type="text" id="createUserDept" name="department" class="form-control" placeholder="e.g., Student Affairs">
-                        </div>
-                        <div class="col-12">
-                            <label for="createUserPassword" class="form-label small fw-medium">Initial Password <span class="text-danger">*</span></label>
-                            <input type="password" id="createUserPassword" name="password" class="form-control" minlength="6" required>
-                        </div>
+                <div class="space-y-1">
+                    <label for="createUserEmail" class="block text-sm font-medium text-foreground">University email<span class="ml-0.5 text-danger">*</span></label>
+                    <input id="createUserEmail" name="email" type="email" required class="flex h-9 w-full rounded-md border border-input bg-card px-3 text-sm text-foreground">
+                </div>
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <div class="space-y-1">
+                        <label for="createUserRole" class="block text-sm font-medium text-foreground">Role<span class="ml-0.5 text-danger">*</span></label>
+                        <select id="createUserRole" name="role" required class="flex h-9 w-full rounded-md border border-input bg-card px-3 text-sm text-foreground">
+                            {% for r in valid_roles %}
+                                <option value="{{ r }}" {% if r == 'Case Officer' %}selected{% endif %}>{{ r }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="space-y-1">
+                        <label for="createUserStudentId" class="block text-sm font-medium text-foreground">Student ID</label>
+                        <input id="createUserStudentId" name="student_id" type="text" placeholder="Students only" class="flex h-9 w-full rounded-md border border-input bg-card px-3 text-sm text-foreground">
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-cs-primary">Create Account</button>
+                <div class="space-y-1">
+                    <label for="createUserDept" class="block text-sm font-medium text-foreground">Department</label>
+                    <input id="createUserDept" name="department" type="text" placeholder="e.g., Student Affairs" class="flex h-9 w-full rounded-md border border-input bg-card px-3 text-sm text-foreground">
                 </div>
-            </form>
-        </div>
+                <div class="space-y-1">
+                    <label for="createUserPassword" class="block text-sm font-medium text-foreground">Initial password<span class="ml-0.5 text-danger">*</span></label>
+                    <input id="createUserPassword" name="password" type="password" minlength="8" required placeholder="Minimum 8 characters" class="flex h-9 w-full rounded-md border border-input bg-card px-3 text-sm text-foreground">
+                </div>
+            </div>
+            <div class="mt-6 flex justify-end gap-2">
+                <button type="button" data-close-modal class="inline-flex h-9 items-center justify-center rounded-md border border-input bg-card px-4 text-sm font-medium text-foreground hover:bg-accent">Cancel</button>
+                <button type="submit" class="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">Create account</button>
+            </div>
+        </form>
     </div>
 </div>

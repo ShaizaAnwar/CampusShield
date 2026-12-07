@@ -7,7 +7,7 @@ from database.repositories.audit_log_repository import AuditLogRepository
 
 
 class AuditService:
-    """Records and queries basic application activity logs (no complaint content)."""
+    """Records and queries basic application activity logs (metadata only)."""
 
     def __init__(self):
         self.repository = AuditLogRepository()
@@ -36,9 +36,14 @@ class AuditService:
         """Return live counts for the Auditor Dashboard."""
         return self.repository.get_summary_stats()
 
+    def get_daily_activity_chart(self, days: int = 14) -> List[Dict]:
+        """Return 14-day daily activity breakdown from MongoDB."""
+        return self.repository.get_daily_activity_series(days=days)
+
     def get_audit_logs(
         self,
         action_filter: str = "",
+        category_filter: str = "",
         role_filter: str = "",
         search_query: str = "",
         date_filter: str = "",
@@ -48,6 +53,7 @@ class AuditService:
         """Return paginated application activity records."""
         return self.repository.query_logs(
             action=action_filter,
+            category=category_filter,
             user_role=role_filter,
             search=search_query,
             date_prefix=date_filter,

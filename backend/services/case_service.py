@@ -7,8 +7,18 @@ from backend.services.audit_service import AuditService
 from database.repositories.complaint_repository import ComplaintRepository
 
 
+def _mask_anonymous_reporter(complaint: dict) -> dict:
+    """Hide reporter identity fields from Case Officer when submitted anonymously."""
+    item = dict(complaint)
+    if item.get("anonymous"):
+        item["student_name"] = "Anonymous reporter"
+        item["student_email"] = "Hidden (anonymous submission)"
+        item["reporter_display"] = "Anonymous reporter"
+    return item
+
+
 class CaseService:
-    """Handles Case Officer assigned cases and investigation updates."""
+    """Handles Case Officer assigned cases, charts, and investigation updates."""
 
     def __init__(self):
         self.repository = ComplaintRepository()
@@ -17,6 +27,14 @@ class CaseService:
     def get_officer_dashboard_stats(self, officer_id: str) -> Dict[str, int]:
         """Return live workload metrics from MongoDB."""
         return self.repository.get_officer_stats(officer_id)
+
+    def get_officer_chart_data(self, officer_id: str) -> Dict[str, Dict[str, int]]:
+        """Return status and priority chart series for the Officer Dashboard."""
+        query = {"assigned_officer_id": officer_id}
+        return {
+            "status": self.repository.get_status_chart_counts(query),
+            "priority": self.repository.get_priority_chart_counts(query),
+        }
 
     def get_assigned_cases(
         self,
@@ -28,7 +46,7 @@ class CaseService:
         per_page: int = 10,
     ) -> Tuple[List[dict], int]:
         """Return paginated cases assigned to the given Case Officer."""
-        return self.repository.find_assigned_to_officer(
+        items, total = self.repository.find_assigned_to_officer(
             officer_id=officer_id,
             status=status_filter,
             priority=priority_filter,
@@ -36,6 +54,7 @@ class CaseService:
             page=page,
             per_page=per_page,
         )
+        return [_mask_anonymous_reporter(c) for c in items], total
 
     def get_case_for_officer(
         self, reference_number: str, officer_id: str
@@ -44,7 +63,7 @@ class CaseService:
         complaint = self.repository.find_by_reference_number(reference_number)
         if not complaint or complaint.get("assigned_officer_id") != officer_id:
             return None
-        return complaint
+        return _mask_anonymous_reporter(complaint)
 
     def update_case(
         self, reference_number: str, officer_user: dict, form_data: dict

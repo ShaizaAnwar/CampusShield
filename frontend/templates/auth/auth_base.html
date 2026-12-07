@@ -1,44 +1,74 @@
+{% from 'partials/macros.html' import logo, theme_toggle %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}{{ app_name }}{% endblock %} — {{ app_name }}</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    {% include 'partials/head_assets.html' %}
 </head>
-<body class="cs-auth-page">
-    <header class="cs-auth-header">
-        <div class="container d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <a href="{{ url_for('main.login') }}" class="cs-auth-brand text-white">
-                <span class="cs-brand-mark">
-                    <img src="{{ url_for('static', filename='images/campusshield-mark.svg') }}" alt="CampusShield" width="22" height="22">
-                </span>
-                <div>
-                    <div class="fw-bold lh-sm">CampusShield</div>
-                    <div class="text-white-50" style="font-size: 0.72rem;">University Complaint &amp; Incident Reporting</div>
-                </div>
+<body class="min-h-screen bg-background text-foreground">
+    <div class="grid min-h-screen bg-background lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <aside class="relative hidden flex-col justify-between overflow-hidden bg-navy p-10 text-navy-foreground lg:flex">
+            <div class="pointer-events-none absolute -right-24 -top-24 size-80 rounded-full border border-navy-border"></div>
+            <div class="pointer-events-none absolute -right-10 -top-10 size-52 rounded-full border border-navy-border"></div>
+            <a href="{{ url_for('main.index') }}" aria-label="CampusShield home">
+                {{ logo(on_navy=true, subtitle=true) }}
             </a>
-            <div class="d-flex align-items-center gap-2">
-                <a href="{{ url_for('main.login') }}" class="btn btn-sm btn-outline-light">Sign In</a>
-                <a href="{{ url_for('main.register') }}" class="btn btn-sm btn-cs-primary">Student Register</a>
+            <div class="max-w-sm">
+                <p class="font-display text-2xl font-bold leading-snug">A safe, private way to raise a concern on campus.</p>
+                <ul class="mt-8 space-y-5">
+                    <li class="flex gap-3.5">
+                        <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/25">
+                            <i data-lucide="lock" class="size-4"></i>
+                        </span>
+                        <span>
+                            <span class="block text-sm font-semibold">Confidential by design</span>
+                            <span class="block text-sm text-navy-muted">Only your assigned case officer can read what you report.</span>
+                        </span>
+                    </li>
+                    <li class="flex gap-3.5">
+                        <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/25">
+                            <i data-lucide="eye-off" class="size-4"></i>
+                        </span>
+                        <span>
+                            <span class="block text-sm font-semibold">Report anonymously</span>
+                            <span class="block text-sm text-navy-muted">Choose to hide your identity from the people reviewing your case.</span>
+                        </span>
+                    </li>
+                    <li class="flex gap-3.5">
+                        <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/25">
+                            <i data-lucide="shield-check" class="size-4"></i>
+                        </span>
+                        <span>
+                            <span class="block text-sm font-semibold">Every action is logged</span>
+                            <span class="block text-sm text-navy-muted">Independent auditors monitor activity without seeing complaint content.</span>
+                        </span>
+                    </li>
+                </ul>
             </div>
+            <p class="text-xs text-navy-muted">University Student &amp; Conduct Portal</p>
+        </aside>
+
+        <div class="flex min-w-0 flex-col">
+            <header class="flex items-center justify-between gap-3 px-5 py-4 sm:px-8">
+                <a href="{{ url_for('main.index') }}" class="lg:invisible" aria-label="CampusShield home">
+                    {{ logo() }}
+                </a>
+                {{ theme_toggle('authThemeMenu') }}
+            </header>
+            <main class="flex flex-1 items-center justify-center px-5 pb-12 pt-4 sm:px-8">
+                <div class="cs-enter w-full {% block auth_width %}max-w-md{% endblock %}">
+                    <h1 class="text-2xl font-bold">{% block auth_heading %}{% endblock %}</h1>
+                    <p class="mt-1.5 text-sm text-muted-foreground">{% block auth_subtitle %}{% endblock %}</p>
+                    <div class="mt-7">
+                        {% include 'partials/flash_messages.html' %}
+                        {% block auth_content %}{% endblock %}
+                    </div>
+                </div>
+            </main>
         </div>
-    </header>
+    </div>
 
-    <main class="cs-auth-main">
-        {% block auth_content %}{% endblock %}
-    </main>
-
-    <footer class="py-3 bg-white border-top text-center text-muted small">
-        <strong>CampusShield</strong> &mdash; Confidential University Complaint &amp; Incident Reporting System
-    </footer>
-
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+    <script src="{{ url_for('static', filename='vendor/lucide.min.js') }}"></script>
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
 </body>
 </html>

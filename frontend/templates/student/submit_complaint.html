@@ -1,112 +1,109 @@
 {% extends 'base.html' %}
 
-{% block title %}Submit Complaint{% endblock %}
+{% block title %}Submit a complaint{% endblock %}
 
 {% block content %}
-<div class="cs-page-header">
-    <div>
-        <h1 class="cs-page-title">Submit Confidential Complaint</h1>
-        <p class="cs-page-subtitle">Provide clear incident information for university review and case assignment</p>
-    </div>
-    <a href="{{ url_for('student.my_complaints') }}" class="btn btn-outline-secondary btn-sm">
-        <i class="bi bi-arrow-left me-1"></i> Back to My Complaints
-    </a>
+<div class="mb-6">
+    <h1 class="text-[1.4rem] font-bold">Submit a complaint</h1>
+    <p class="mt-0.5 text-sm text-muted-foreground">Your report is confidential and is only shared with the people handling it.</p>
 </div>
 
-<div class="row g-4">
-    <div class="col-lg-8">
-        <div class="cs-card">
-            <div class="cs-card-header">
-                <h2 class="cs-card-title">Incident Report Form</h2>
-                <span class="badge bg-light text-secondary border">Required fields marked *</span>
-            </div>
-            <div class="cs-card-body">
-                <form method="POST" action="{{ url_for('student.submit_complaint') }}" class="needs-validation" novalidate>
-                    <!-- Section 1: Classification & Context -->
-                    <div class="mb-4">
-                        <h3 class="h6 fw-semibold text-dark mb-3 pb-2 border-bottom">1. Incident Classification</h3>
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label for="complaintCategory" class="form-label fw-medium small">Complaint Category <span class="text-danger">*</span></label>
-                                <select id="complaintCategory" name="category" class="form-select" required>
-                                    <option value="">Select a category...</option>
-                                    {% for cat in categories %}
-                                        <option value="{{ cat }}" {% if form_values.category == cat %}selected{% endif %}>{{ cat }}</option>
-                                    {% endfor %}
-                                </select>
-                                <div class="invalid-feedback">Please select a complaint category.</div>
-                            </div>
+<div class="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+    <section class="rounded-xl border bg-card text-card-foreground shadow-card">
+        <header class="border-b px-5 py-3.5">
+            <h2 class="text-[0.96rem] font-semibold">Complaint details</h2>
+        </header>
+        <div class="p-5">
+            <form method="POST" action="{{ url_for('student.submit_complaint') }}" data-validate novalidate class="space-y-5">
+                <div class="space-y-1.5">
+                    <label for="subject" class="block text-sm font-medium text-foreground">Subject<span class="ml-0.5 text-danger">*</span></label>
+                    <input id="subject" name="subject" type="text" minlength="8" maxlength="160" placeholder="A short summary of the issue" value="{{ form_values.subject }}" required data-error-target="subjectErr" class="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+                    <p id="subjectErr" role="alert" class="hidden flex items-center gap-1.5 text-xs font-medium text-danger">
+                        <i data-lucide="alert-circle" class="size-3.5 shrink-0"></i> Give the complaint a short subject (at least 8 characters).
+                    </p>
+                </div>
 
-                            <div class="col-md-6">
-                                <label for="incidentDate" class="form-label fw-medium small">Incident Date <span class="text-muted fw-normal">(Optional)</span></label>
-                                <input type="date" id="incidentDate" name="incident_date" class="form-control" value="{{ form_values.incident_date }}">
-                            </div>
-
-                            <div class="col-12">
-                                <label for="incidentLocation" class="form-label fw-medium small">Relevant Location or Department <span class="text-danger">*</span></label>
-                                <input type="text" id="incidentLocation" name="location" class="form-control" minlength="2" placeholder="e.g., Science Block Level 3, Computer Science Department, Residence Hall B" value="{{ form_values.location }}" required>
-                                <div class="invalid-feedback">Please specify the relevant campus location or department.</div>
-                            </div>
-                        </div>
+                <div class="grid gap-5 sm:grid-cols-2">
+                    <div class="space-y-1.5">
+                        <label for="category" class="block text-sm font-medium text-foreground">Category<span class="ml-0.5 text-danger">*</span></label>
+                        <select id="category" name="category" required data-error-target="categoryErr" class="flex h-10 w-full rounded-md border border-input bg-card px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+                            <option value="">Select a category</option>
+                            {% for cat in categories %}
+                                <option value="{{ cat }}" {% if form_values.category == cat %}selected{% endif %}>{{ cat }}</option>
+                            {% endfor %}
+                        </select>
+                        <p id="categoryErr" role="alert" class="hidden flex items-center gap-1.5 text-xs font-medium text-danger">
+                            <i data-lucide="alert-circle" class="size-3.5 shrink-0"></i> Choose a category.
+                        </p>
                     </div>
 
-                    <!-- Section 2: Incident Details -->
-                    <div class="mb-4">
-                        <h3 class="h6 fw-semibold text-dark mb-3 pb-2 border-bottom">2. Incident Details</h3>
-                        <div class="row g-3">
-                            <div class="col-12">
-                                <label for="complaintSubject" class="form-label fw-medium small">Subject <span class="text-danger">*</span></label>
-                                <input type="text" id="complaintSubject" name="subject" class="form-control" minlength="5" maxlength="160" placeholder="Concise summary of the incident" value="{{ form_values.subject }}" required>
-                                <div class="invalid-feedback">Please enter a subject between 5 and 160 characters.</div>
-                            </div>
-
-                            <div class="col-12">
-                                <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <label for="complaintDescription" class="form-label fw-medium small mb-0">Incident Description <span class="text-danger">*</span></label>
-                                    <span id="descriptionCharCount" class="small text-muted">0 characters</span>
-                                </div>
-                                <textarea id="complaintDescription" name="description" rows="6" class="form-control" minlength="20" data-char-counter="descriptionCharCount" placeholder="Describe what happened, dates/times, witnesses, and any relevant context..." required>{{ form_values.description }}</textarea>
-                                <div class="invalid-feedback">Please provide at least 20 characters describing the incident.</div>
-                            </div>
-
-                            <div class="col-12">
-                                <label for="additionalInfo" class="form-label fw-medium small">Optional Additional Information</label>
-                                <textarea id="additionalInfo" name="additional_info" rows="3" class="form-control" placeholder="Any supporting references, prior communication details, or preferred follow-up notes...">{{ form_values.additional_info }}</textarea>
-                            </div>
-                        </div>
+                    <div class="space-y-1.5">
+                        <label for="incidentDate" class="block text-sm font-medium text-foreground">Date of incident<span class="ml-0.5 text-danger">*</span></label>
+                        <input id="incidentDate" name="incident_date" type="date" value="{{ form_values.incident_date }}" required data-error-target="dateErr" class="flex h-10 w-full rounded-md border border-input bg-card px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+                        <p id="dateErr" role="alert" class="hidden flex items-center gap-1.5 text-xs font-medium text-danger">
+                            <i data-lucide="alert-circle" class="size-3.5 shrink-0"></i> Choose the date of the incident.
+                        </p>
                     </div>
+                </div>
 
-                    <div class="cs-notice-banner mb-4 d-flex align-items-start gap-2">
-                        <i class="bi bi-shield-lock text-primary mt-1"></i>
-                        <div>
-                            <strong>Confidentiality Notice:</strong> Your complaint will be assigned a unique tracking reference number and routed to an authorized Case Officer for confidential review.
-                        </div>
-                    </div>
+                <div class="space-y-1.5">
+                    <label for="location" class="block text-sm font-medium text-foreground">Location<span class="ml-0.5 text-danger">*</span></label>
+                    <input id="location" name="location" type="text" minlength="2" placeholder="Building, room or online platform" value="{{ form_values.location }}" required data-error-target="locationErr" class="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+                    <p id="locationErr" role="alert" class="hidden flex items-center gap-1.5 text-xs font-medium text-danger">
+                        <i data-lucide="alert-circle" class="size-3.5 shrink-0"></i> Say where the incident happened.
+                    </p>
+                </div>
 
-                    <div class="d-flex flex-wrap justify-content-end gap-2">
-                        <a href="{{ url_for('student.dashboard') }}" class="btn btn-outline-secondary">Cancel</a>
-                        <button type="submit" class="btn btn-cs-primary px-4">
-                            <i class="bi bi-send me-1"></i> Submit Complaint
-                        </button>
-                    </div>
-                </form>
-            </div>
+                <div class="space-y-1.5">
+                    <label for="description" class="block text-sm font-medium text-foreground">What happened?<span class="ml-0.5 text-danger">*</span></label>
+                    <textarea id="description" name="description" rows="7" minlength="30" maxlength="2000" data-char-counter="descCounter" data-error-target="descErr" placeholder="Describe the incident: what happened, who was involved and any witnesses." required class="flex w-full rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring">{{ form_values.description }}</textarea>
+                    <p id="descCounter" class="text-xs text-muted-foreground">0 / 2000 characters</p>
+                    <p id="descErr" role="alert" class="hidden flex items-center gap-1.5 text-xs font-medium text-danger">
+                        <i data-lucide="alert-circle" class="size-3.5 shrink-0"></i> Describe what happened in at least 30 characters.
+                    </p>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label for="additionalInfo" class="block text-sm font-medium text-foreground">Additional information <span class="font-normal text-muted-foreground">(Optional)</span></label>
+                    <textarea id="additionalInfo" name="additional_info" rows="3" placeholder="Any supporting references, prior communication details, or preferred follow-up notes." class="flex w-full rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring">{{ form_values.additional_info }}</textarea>
+                </div>
+
+                <div class="flex items-start justify-between gap-4 rounded-lg border bg-muted/40 p-4">
+                    <label for="anonymousSwitch" class="min-w-0 cursor-pointer">
+                        <span class="flex items-center gap-2 text-sm font-semibold text-foreground">
+                            <i data-lucide="eye-off" class="size-4"></i> Submit anonymously
+                        </span>
+                        <span class="mt-0.5 block text-xs text-muted-foreground">Your name is hidden from the case officer and administrators.</span>
+                    </label>
+                    <input id="anonymousSwitch" name="anonymous" type="checkbox" {% if form_values.anonymous %}checked{% endif %} class="mt-1 size-4 rounded border border-input accent-primary">
+                </div>
+
+                <div class="flex flex-wrap justify-end gap-2 border-t pt-5">
+                    <a href="{{ url_for('student.my_complaints') }}" class="inline-flex h-9 items-center justify-center rounded-md border border-input bg-card px-4 text-sm font-medium text-foreground hover:bg-accent">Cancel</a>
+                    <button type="submit" class="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">Submit complaint</button>
+                </div>
+            </form>
         </div>
-    </div>
+    </section>
 
-    <div class="col-lg-4">
-        <div class="cs-card">
-            <div class="cs-card-header">
-                <h2 class="cs-card-title"><i class="bi bi-info-circle me-2 text-primary"></i>What Happens Next</h2>
+    <div class="space-y-6">
+        <section class="rounded-xl border bg-card text-card-foreground shadow-card">
+            <header class="border-b px-5 py-3.5">
+                <h2 class="text-[0.96rem] font-semibold">Before you submit</h2>
+            </header>
+            <div class="p-5">
+                <ul class="space-y-3 text-sm text-muted-foreground">
+                    <li>Stick to facts: dates, places and what was said or done.</li>
+                    <li>Do not include passwords or financial details.</li>
+                    <li>You will receive a reference number to track progress.</li>
+                    <li>In an emergency, contact Campus Security directly.</li>
+                </ul>
             </div>
-            <div class="cs-card-body small text-muted">
-                <ol class="ps-3 mb-0 d-grid gap-2">
-                    <li>Your submission is saved and issued a unique reference number (e.g., <code>CS-2026-0001</code>).</li>
-                    <li>An administrator reviews routing and assigns an authorized Case Officer.</li>
-                    <li>The Case Officer investigates and posts student-visible progress updates.</li>
-                    <li>You can track every status transition from <strong>My Complaints</strong>.</li>
-                </ol>
-            </div>
+        </section>
+
+        <div class="flex gap-3 rounded-xl border border-primary/25 bg-accent p-4 text-sm text-accent-foreground">
+            <i data-lucide="lock" class="mt-0.5 size-4 shrink-0"></i>
+            <p>Only your assigned case officer can read the content of this complaint. Auditors see activity records only.</p>
         </div>
     </div>
 </div>

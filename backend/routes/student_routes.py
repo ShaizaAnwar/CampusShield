@@ -1,6 +1,6 @@
 """Student portal routes backed by MongoDB."""
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
+from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 
 from backend.complaints.workflow import COMPLAINT_CATEGORIES, COMPLAINT_STATUSES
 from backend.services.complaint_service import ComplaintService
@@ -12,14 +12,25 @@ complaint_service = ComplaintService()
 user_service = UserService()
 
 
+@student_bp.route("")
+@student_bp.route("/")
 @student_bp.route("/dashboard")
 @role_required("Student")
 def dashboard():
-    """Render Student Dashboard with live MongoDB statistics and recent complaints."""
+    """Render Student Dashboard with live MongoDB stats, chart, and recent complaints."""
     user = get_current_user()
     stats = complaint_service.get_student_dashboard_stats(user["id"])
+    status_chart = complaint_service.get_student_status_chart(user["id"])
     recent_complaints, _ = complaint_service.get_student_complaints(
         user["id"], page=1, per_page=5
+    )
+    tracked_complaint = next(
+        (
+            c
+            for c in recent_complaints
+            if c["status"] in ("Investigation in Progress", "In Progress", "Assigned")
+        ),
+        recent_complaints[0] if recent_complaints else None,
     )
     return render_template(
         "student/dashboard.html",
@@ -27,10 +38,13 @@ def dashboard():
         active_role="Student",
         active_page="student_dashboard",
         stats=stats,
+        status_chart=status_chart,
+        tracked_complaint=tracked_complaint,
         recent_complaints=recent_complaints,
     )
 
 
+@student_bp.route("/complaints/new", methods=["GET", "POST"])
 @student_bp.route("/submit", methods=["GET", "POST"])
 @role_required("Student")
 def submit_complaint():
@@ -43,6 +57,7 @@ def submit_complaint():
         "incident_date": "",
         "location": "",
         "additional_info": "",
+        "anonymous": False,
     }
 
     if request.method == "POST":
@@ -53,12 +68,13 @@ def submit_complaint():
             "incident_date": request.form.get("incident_date", "").strip(),
             "location": request.form.get("location", "").strip(),
             "additional_info": request.form.get("additional_info", "").strip(),
+            "anonymous": request.form.get("anonymous") == "on",
         }
-        result = complaint_service.submit_complaint(form_values, user)
+        result = complaint_service.submit_complaint(request.form, user)
         if result["success"]:
             created = result["complaint"]
             flash(
-                f"Complaint submitted successfully! Reference Number: {created['reference_number']}",
+                f"Complaint {created['reference_number']} submitted and saved.",
                 "success",
             )
             return redirect(
@@ -99,6 +115,7 @@ def my_complaints():
         page=page,
         per_page=per_page,
     )
+    stats = complaint_service.get_student_dashboard_stats(user["id"])
     pagination = build_pagination(page, per_page, total_count)
 
     return render_template(
@@ -107,6 +124,7 @@ def my_complaints():
         active_role="Student",
         active_page="student_complaints",
         complaints=complaints,
+        total_submitted=stats["total_complaints"],
         pagination=pagination,
         statuses=COMPLAINT_STATUSES,
         categories=COMPLAINT_CATEGORIES,
@@ -138,21 +156,44 @@ def complaint_details(reference_number: str):
 @student_bp.route("/profile", methods=["GET", "POST"])
 @role_required("Student")
 def profile():
-    """Display and allow editing of permitted student profile fields."""
+    """Display and persist permitted student profile, notification, and password updates."""
     user = get_current_user()
+    stats = complaint_service.get_student_dashboard_stats(user["id"])
+
     if request.method == "POST":
-        full_name = request.form.get("full_name", "").strip()
-        department = request.form.get("department", "").strip()
-        result = user_service.update_student_profile(user["id"], full_name, department)
-        if result["success"]:
-            session["full_name"] = result["user"]["full_name"]
-            flash("Your profile information has been updated.", "success")
-            return redirect(url_for("student.profile"))
-        flash(result["error"], "danger")
+        action = request.form.get("form_action", "details")
+        if action == "details":
+            department = request.form.get("department", "").strip()
+            phone = request.form.get("phone", "").strip()
+            result = user_service.update_student_profile(user["id"], department, phone)
+            if result["success"]:
+                flash("Profile details updated.", "success")
+                return redirect(url_for("student.profile"))
+            flash(result["error"], "danger")
+        elif action == "notifications":
+            prefs = {
+                "updates": request.form.get("pref_updates") == "on",
+                "decisions": request.form.get("pref_decisions") == "on",
+                "digest": request.form.get("pref_digest") == "on",
+            }
+            result = user_service.update_notification_prefs(user["id"], prefs)
+            if result["success"]:
+                flash("Notification preferences saved.", "success")
+                return redirect(url_for("student.profile"))
+            flash(result["error"], "danger")
+        elif action == "password":
+            current_pw = request.form.get("current_password", "")
+            new_pw = request.form.get("new_password", "")
+            result = user_service.change_student_password(user["id"], current_pw, new_pw)
+            if result["success"]:
+                flash("Password updated successfully.", "success")
+                return redirect(url_for("student.profile"))
+            flash(result["error"], "danger")
 
     return render_template(
         "student/profile.html",
         current_user=user,
         active_role="Student",
         active_page="student_profile",
+        total_submitted=stats["total_complaints"],
     )

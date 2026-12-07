@@ -24,6 +24,10 @@ def _serialize_complaint(doc: Optional[dict]) -> Optional[dict]:
     item.setdefault("location", "")
     item.setdefault("additional_info", "")
     item.setdefault("incident_date", "")
+    item.setdefault("anonymous", False)
+    item["reporter_display"] = (
+        "Anonymous reporter" if item.get("anonymous") else item.get("student_name", "Student")
+    )
     return item
 
 
@@ -147,20 +151,45 @@ class ComplaintRepository:
             ]
         return self._query_paginated(query, page=page, per_page=per_page)
 
+    def get_status_chart_counts(self, base_query: Optional[Dict] = None) -> Dict[str, int]:
+        """Aggregate complaint counts into Pending, In Progress, Resolved, and Closed."""
+        col = self._col()
+        q = dict(base_query or {})
+        pending_statuses = ["Submitted", "Under Review", "Assigned", "Pending"]
+        progress_statuses = ["Investigation in Progress", "In Progress"]
+        return {
+            "Pending": col.count_documents({**q, "status": {"$in": pending_statuses}}),
+            "In Progress": col.count_documents({**q, "status": {"$in": progress_statuses}}),
+            "Resolved": col.count_documents({**q, "status": "Resolved"}),
+            "Closed": col.count_documents({**q, "status": "Closed"}),
+        }
+
+    def get_priority_chart_counts(self, base_query: Optional[Dict] = None) -> Dict[str, int]:
+        """Aggregate complaint counts by priority level."""
+        col = self._col()
+        q = dict(base_query or {})
+        return {
+            "Low": col.count_documents({**q, "priority": "Low"}),
+            "Medium": col.count_documents({**q, "priority": "Medium"}),
+            "High": col.count_documents({**q, "priority": "High"}),
+            "Critical": col.count_documents({**q, "priority": "Critical"}),
+        }
+
     def get_student_stats(self, student_user_id: str) -> Dict[str, int]:
         """Compute live complaint counts for a student."""
         col = self._col()
         return {
             "total_complaints": col.count_documents({"student_id": student_user_id}),
             "pending_complaints": col.count_documents(
-                {"student_id": student_user_id, "status": "Submitted"}
-            ),
-            "under_review": col.count_documents(
                 {
                     "student_id": student_user_id,
-                    "status": {
-                        "$in": ["Under Review", "Assigned", "Investigation in Progress"]
-                    },
+                    "status": {"$in": ["Submitted", "Under Review", "Assigned", "Pending"]},
+                }
+            ),
+            "in_progress_complaints": col.count_documents(
+                {
+                    "student_id": student_user_id,
+                    "status": {"$in": ["Investigation in Progress", "In Progress"]},
                 }
             ),
             "resolved_complaints": col.count_documents(
@@ -179,13 +208,13 @@ class ComplaintRepository:
             "pending_cases": col.count_documents(
                 {
                     "assigned_officer_id": officer_id,
-                    "status": {"$in": ["Assigned", "Under Review"]},
+                    "status": {"$in": ["Assigned", "Under Review", "Pending"]},
                 }
             ),
             "in_progress_cases": col.count_documents(
                 {
                     "assigned_officer_id": officer_id,
-                    "status": "Investigation in Progress",
+                    "status": {"$in": ["Investigation in Progress", "In Progress"]},
                 }
             ),
             "resolved_cases": col.count_documents(
@@ -195,6 +224,28 @@ class ComplaintRepository:
                 }
             ),
         }
+
+    def get_officer_open_counts(self) -> Dict[str, int]:
+        """Return count of open cases per officer_id for Administrator workload bars."""
+        col = self._col()
+        open_statuses = [
+            "Submitted",
+            "Under Review",
+            "Assigned",
+            "Investigation in Progress",
+            "Pending",
+            "In Progress",
+        ]
+        pipeline = [
+            {
+                "$match": {
+                    "assigned_officer_id": {"$ne": None},
+                    "status": {"$in": open_statuses},
+                }
+            },
+            {"$group": {"_id": "$assigned_officer_id", "count": {"$sum": 1}}},
+        ]
+        return {row["_id"]: row["count"] for row in col.aggregate(pipeline)}
 
     def get_admin_stats(self) -> Dict[str, int]:
         """Compute global complaint statistics for the Admin Dashboard."""
@@ -209,6 +260,8 @@ class ComplaintRepository:
                             "Under Review",
                             "Assigned",
                             "Investigation in Progress",
+                            "Pending",
+                            "In Progress",
                         ]
                     }
                 }
@@ -235,7 +288,7 @@ class ComplaintRepository:
 
         new_status = (
             "Assigned"
-            if existing["status"] in ("Submitted", "Under Review", "Assigned")
+            if existing["status"] in ("Submitted", "Under Review", "Assigned", "Pending")
             else existing["status"]
         )
         set_fields = {

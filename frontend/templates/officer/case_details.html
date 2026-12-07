@@ -1,180 +1,193 @@
 {% extends 'base.html' %}
-{% from 'partials/macros.html' import status_badge, priority_badge %}
+{% from 'partials/macros.html' import status_badge, priority_badge, complaint_tracker %}
 
 {% block title %}Case {{ case.reference_number }}{% endblock %}
 
 {% block content %}
-<div class="cs-page-header">
-    <div>
-        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-            <span class="cs-ref-id fs-6">{{ case.reference_number }}</span>
-            {{ status_badge(case.status) }}
-            {{ priority_badge(case.priority) }}
-        </div>
-        <h1 class="cs-page-title">{{ case.subject }}</h1>
-        <p class="cs-page-subtitle">{{ case.category }} &bull; Submitted {{ case.created_at }}</p>
+<div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+    <div class="min-w-0">
+        <h1 class="text-[1.4rem] font-bold">{{ case.subject }}</h1>
+        <p class="mt-0.5 text-sm text-muted-foreground">Case {{ case.reference_number }} · Submitted {{ case.created_at }}</p>
     </div>
-    <a href="{{ url_for('officer.assigned_complaints') }}" class="btn btn-outline-secondary btn-sm">
-        <i class="bi bi-arrow-left me-1"></i> Back to Assigned Cases
+    <a href="{{ url_for('officer.assigned_complaints') }}" class="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-input bg-card px-4 text-sm font-medium text-foreground hover:bg-accent">
+        <i data-lucide="arrow-left" class="size-4"></i> Back to assigned cases
     </a>
 </div>
 
-<div class="row g-4">
-    <!-- Left Column: Complaint Information & Investigation Update Form -->
-    <div class="col-lg-8">
-        <div class="cs-card mb-4">
-            <div class="cs-card-header">
-                <h2 class="cs-card-title">Confidential Complaint Report</h2>
-                <span class="badge bg-light text-secondary border">Assigned Officer Access</span>
-            </div>
-            <div class="cs-card-body">
-                <p class="mb-3">{{ case.description }}</p>
+<section class="rounded-xl border bg-card text-card-foreground shadow-card">
+    <header class="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5">
+        <h2 class="text-[0.96rem] font-semibold">Progress</h2>
+        {{ status_badge(case.status) }}
+    </header>
+    <div class="p-5">
+        {{ complaint_tracker(case) }}
+    </div>
+</section>
 
+<div class="mt-6 grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+    <div class="space-y-6">
+        <section class="rounded-xl border bg-card text-card-foreground shadow-card">
+            <header class="border-b px-5 py-3.5">
+                <h2 class="text-[0.96rem] font-semibold">Complaint</h2>
+            </header>
+            <div class="p-5">
+                <p class="whitespace-pre-line text-sm leading-relaxed text-foreground">{{ case.description }}</p>
                 {% if case.additional_info %}
-                <div class="p-3 rounded bg-light border small mb-3">
-                    <div class="fw-semibold text-dark mb-1">Additional Student Information</div>
-                    <div class="text-muted">{{ case.additional_info }}</div>
+                <div class="mt-4 rounded-lg border bg-muted/40 p-3 text-sm">
+                    <p class="font-semibold text-foreground">Additional student information</p>
+                    <p class="mt-1 text-muted-foreground">{{ case.additional_info }}</p>
                 </div>
                 {% endif %}
-
-                <div class="row g-3 pt-3 border-top small">
-                    <div class="col-sm-4">
-                        <div class="text-muted">Submitted By</div>
-                        <div class="fw-medium">{{ case.student_name }}</div>
-                        <div class="text-muted" style="font-size: 0.78rem;">{{ case.student_email }}</div>
-                    </div>
-                    <div class="col-sm-4">
-                        <div class="text-muted">Incident Date</div>
-                        <div class="fw-medium">{{ case.incident_date or 'Not specified' }}</div>
-                    </div>
-                    <div class="col-sm-4">
-                        <div class="text-muted">Location / Department</div>
-                        <div class="fw-medium">{{ case.location or 'Not specified' }}</div>
-                    </div>
-                </div>
             </div>
-        </div>
+        </section>
 
-        <!-- Investigation Update Form -->
-        <div class="cs-card">
-            <div class="cs-card-header">
-                <h2 class="cs-card-title"><i class="bi bi-journal-check me-2 text-primary"></i>Update Investigation &amp; Status</h2>
-            </div>
-            <div class="cs-card-body">
-                <form method="POST" action="{{ url_for('officer.case_details', reference_number=case.reference_number) }}" class="needs-validation" novalidate>
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label for="caseStatusSelect" class="form-label fw-medium small">Complaint Status <span class="text-danger">*</span></label>
-                            <select id="caseStatusSelect" name="status" class="form-select" required>
+        <section class="rounded-xl border bg-card text-card-foreground shadow-card">
+            <header class="border-b px-5 py-3.5">
+                <h2 class="text-[0.96rem] font-semibold">Update case</h2>
+            </header>
+            <div class="p-5">
+                <form id="officerCaseForm" method="POST" action="{{ url_for('officer.case_details', reference_number=case.reference_number) }}" data-validate novalidate class="space-y-5">
+                    <div class="grid gap-5 sm:grid-cols-2">
+                        <div class="space-y-1.5">
+                            <label for="caseStatusSelect" class="block text-sm font-medium text-foreground">Status</label>
+                            <select id="caseStatusSelect" name="status" data-initial-status="{{ case.status }}" class="flex h-10 w-full rounded-md border border-input bg-card px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
                                 {% for st in status_options %}
                                     <option value="{{ st }}" {% if form_values.status == st %}selected{% endif %}>{{ st }}</option>
                                 {% endfor %}
                             </select>
                         </div>
-
-                        <div class="col-md-6">
-                            <label for="casePrioritySelect" class="form-label fw-medium small">Priority Level <span class="text-danger">*</span></label>
-                            <select id="casePrioritySelect" name="priority" class="form-select" required>
+                        <div class="space-y-1.5">
+                            <label for="casePrioritySelect" class="block text-sm font-medium text-foreground">Priority</label>
+                            <select id="casePrioritySelect" name="priority" class="flex h-10 w-full rounded-md border border-input bg-card px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
                                 {% for prio in priority_options %}
                                     <option value="{{ prio }}" {% if form_values.priority == prio %}selected{% endif %}>{{ prio }}</option>
                                 {% endfor %}
                             </select>
                         </div>
-
-                        <div class="col-12">
-                            <label for="internalNoteInput" class="form-label fw-medium small">
-                                Internal Investigation Note <span class="badge bg-light text-secondary border ms-1">Officer Only &mdash; Hidden from Student</span>
-                            </label>
-                            <textarea id="internalNoteInput" name="internal_note" rows="3" class="form-control" placeholder="Record confidential findings, interview summaries, or internal evidence notes...">{{ form_values.internal_note }}</textarea>
-                        </div>
-
-                        <div class="col-12">
-                            <label for="studentUpdateInput" class="form-label fw-medium small">
-                                Student-Visible Progress Update <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-1">Visible to Student</span>
-                            </label>
-                            <textarea id="studentUpdateInput" name="student_update" rows="3" class="form-control" placeholder="Write a clear, appropriate progress update for the reporting student...">{{ form_values.student_update }}</textarea>
-                        </div>
-
-                        <div class="col-12">
-                            <label for="caseDecisionInput" class="form-label fw-medium small">Final Decision / Resolution</label>
-                            <textarea id="caseDecisionInput" name="decision" rows="3" class="form-control" minlength="10" placeholder="Enter final determination or resolution summary...">{{ form_values.decision }}</textarea>
-                            <div id="decisionRequiredHint" class="form-text">Optional while investigation is open; required when Resolved or Closed.</div>
-                        </div>
                     </div>
 
-                    <hr class="my-4">
+                    <div class="space-y-1.5">
+                        <label for="internalNoteInput" class="block text-sm font-medium text-foreground">
+                            Internal investigation note <span class="ml-1 rounded-full border bg-muted px-2 py-0.5 text-[0.7rem] font-medium text-muted-foreground">Officer only</span>
+                        </label>
+                        <textarea id="internalNoteInput" name="internal_note" rows="3" placeholder="Private findings, witness follow-ups, or internal evidence notes..." class="flex w-full rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring">{{ form_values.internal_note }}</textarea>
+                    </div>
 
-                    <div class="d-flex justify-content-end gap-2">
-                        <button type="submit" class="btn btn-cs-primary px-4">
-                            <i class="bi bi-save me-1"></i> Save Case Update
-                        </button>
+                    <div class="space-y-1.5">
+                        <label for="studentUpdateInput" class="block text-sm font-medium text-foreground">
+                            Progress note <span class="ml-1 rounded-full border border-primary/25 bg-accent px-2 py-0.5 text-[0.7rem] font-medium text-accent-foreground">Shared with student</span>
+                        </label>
+                        <textarea id="studentUpdateInput" name="student_update" rows="3" placeholder="What has been done since the last update?" class="flex w-full rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring">{{ form_values.student_update }}</textarea>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label for="caseDecisionInput" class="block text-sm font-medium text-foreground">Decision</label>
+                        <textarea id="caseDecisionInput" name="decision" rows="4" minlength="10" data-error-target="caseDecisionErr" placeholder="Enter the written decision or resolution..." class="flex w-full rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring">{{ form_values.decision }}</textarea>
+                        <p id="decisionRequiredHint" class="text-xs text-muted-foreground">Optional while investigation is open; required when Resolved or Closed.</p>
+                        <p id="caseDecisionErr" role="alert" class="hidden flex items-center gap-1.5 text-xs font-medium text-danger">
+                            <i data-lucide="alert-circle" class="size-3.5 shrink-0"></i> A decision of at least 10 characters is required when marking a case Resolved or Closed.
+                        </p>
+                    </div>
+
+                    <div class="flex justify-end border-t pt-5">
+                        <button type="submit" class="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">Save update</button>
                     </div>
                 </form>
             </div>
-        </div>
-    </div>
+        </section>
 
-    <!-- Right Column: Internal Notes, Student Updates, and Status History -->
-    <div class="col-lg-4">
-        <div class="cs-card mb-4">
-            <div class="cs-card-header">
-                <h2 class="cs-card-title">Internal Investigation Notes</h2>
-                <span class="badge bg-light text-secondary border">Private</span>
-            </div>
-            <div class="cs-card-body">
-                {% if case.internal_notes %}
-                    <ul class="cs-timeline">
-                        {% for note in case.internal_notes|reverse %}
-                        <li class="cs-timeline-item">
-                            <span class="cs-timeline-dot"></span>
-                            <div class="small text-muted mb-1">{{ note.timestamp }} &bull; {{ note.author_name }}</div>
-                            <div class="small text-dark">{{ note.note }}</div>
-                        </li>
-                        {% endfor %}
-                    </ul>
-                {% else %}
-                    <div class="text-muted small">No internal notes recorded yet.</div>
-                {% endif %}
-            </div>
-        </div>
-
-        <div class="cs-card mb-4">
-            <div class="cs-card-header">
-                <h2 class="cs-card-title">Student-Visible Updates</h2>
-            </div>
-            <div class="cs-card-body">
+        <section class="rounded-xl border bg-card text-card-foreground shadow-card">
+            <header class="border-b px-5 py-3.5">
+                <h2 class="text-[0.96rem] font-semibold">Case history (student-visible updates)</h2>
+            </header>
+            <div class="p-5">
                 {% if case.student_updates %}
-                    <ul class="cs-timeline">
-                        {% for upd in case.student_updates|reverse %}
-                        <li class="cs-timeline-item">
-                            <span class="cs-timeline-dot"></span>
-                            <div class="small text-muted mb-1">{{ upd.timestamp }}</div>
-                            <div class="small text-dark">{{ upd.message }}</div>
-                        </li>
-                        {% endfor %}
-                    </ul>
-                {% else %}
-                    <div class="text-muted small">No student-visible updates posted yet.</div>
-                {% endif %}
-            </div>
-        </div>
-
-        <div class="cs-card">
-            <div class="cs-card-header">
-                <h2 class="cs-card-title">Status History</h2>
-            </div>
-            <div class="cs-card-body">
-                <ul class="cs-timeline">
-                    {% for item in case.status_history|reverse %}
-                    <li class="cs-timeline-item">
-                        <span class="cs-timeline-dot"></span>
-                        <div class="mb-1">{{ status_badge(item.status) }}</div>
-                        <div class="small text-muted mb-1">{{ item.timestamp }}</div>
-                        <div class="small text-dark">{{ item.note }}</div>
+                <ol class="space-y-4">
+                    {% for u in case.student_updates|reverse %}
+                    <li class="relative border-l-2 border-border pl-4">
+                        <span class="absolute -left-[5px] top-1.5 size-2 rounded-full bg-primary"></span>
+                        <p class="text-sm text-foreground">{{ u.message }}</p>
+                        <p class="mt-0.5 text-xs text-muted-foreground">{{ u.author_name }} · {{ u.timestamp }}</p>
                     </li>
                     {% endfor %}
-                </ul>
+                </ol>
+                {% else %}
+                <p class="text-sm text-muted-foreground">No updates have been recorded yet.</p>
+                {% endif %}
             </div>
+        </section>
+    </div>
+
+    <div class="space-y-6 self-start">
+        <section class="rounded-xl border bg-card text-card-foreground shadow-card">
+            <header class="border-b px-5 py-3.5">
+                <h2 class="text-[0.96rem] font-semibold">Summary</h2>
+            </header>
+            <div class="p-5">
+                <dl class="divide-y">
+                    <div class="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3 py-2 text-sm">
+                        <dt class="text-muted-foreground">Reference</dt>
+                        <dd class="font-medium text-foreground">{{ case.reference_number }}</dd>
+                    </div>
+                    <div class="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3 py-2 text-sm">
+                        <dt class="text-muted-foreground">Reported by</dt>
+                        <dd class="font-medium text-foreground">{{ case.reporter_display }}</dd>
+                    </div>
+                    <div class="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3 py-2 text-sm">
+                        <dt class="text-muted-foreground">Category</dt>
+                        <dd class="font-medium text-foreground">{{ case.category }}</dd>
+                    </div>
+                    <div class="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3 py-2 text-sm">
+                        <dt class="text-muted-foreground">Priority</dt>
+                        <dd>{{ priority_badge(case.priority) }}</dd>
+                    </div>
+                    <div class="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3 py-2 text-sm">
+                        <dt class="text-muted-foreground">Location</dt>
+                        <dd class="font-medium text-foreground">{{ case.location or 'Not specified' }}</dd>
+                    </div>
+                    <div class="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3 py-2 text-sm">
+                        <dt class="text-muted-foreground">Incident date</dt>
+                        <dd class="font-medium text-foreground">{{ case.incident_date or 'Not specified' }}</dd>
+                    </div>
+                    <div class="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3 py-2 text-sm">
+                        <dt class="text-muted-foreground">Last updated</dt>
+                        <dd class="font-medium text-foreground">{{ case.updated_at }}</dd>
+                    </div>
+                </dl>
+            </div>
+        </section>
+
+        <section class="rounded-xl border bg-card text-card-foreground shadow-card">
+            <header class="border-b px-5 py-3.5">
+                <h2 class="text-[0.96rem] font-semibold">Internal investigation notes</h2>
+            </header>
+            <div class="p-5">
+                {% if case.internal_notes %}
+                <ol class="space-y-4">
+                    {% for note in case.internal_notes|reverse %}
+                    <li class="relative border-l-2 border-border pl-4">
+                        <span class="absolute -left-[5px] top-1.5 size-2 rounded-full bg-primary"></span>
+                        <p class="text-sm text-foreground">{{ note.note }}</p>
+                        <p class="mt-0.5 text-xs text-muted-foreground">{{ note.author_name }} · {{ note.timestamp }}</p>
+                    </li>
+                    {% endfor %}
+                </ol>
+                {% else %}
+                <p class="text-sm text-muted-foreground">No internal notes recorded yet.</p>
+                {% endif %}
+            </div>
+        </section>
+    </div>
+</div>
+
+<!-- Confirm Resolution Modal -->
+<div id="officerConfirmModal" data-modal class="hidden fixed inset-0 z-50 items-center justify-center bg-navy/50 p-4">
+    <div class="w-full max-w-md rounded-xl border bg-card p-6 text-card-foreground shadow-raised">
+        <h3 id="officerConfirmTitle" class="text-lg font-semibold">Resolve case?</h3>
+        <p class="mt-2 text-sm text-muted-foreground">The student will see the recorded decision. You can still edit the case afterwards.</p>
+        <div class="mt-6 flex justify-end gap-2">
+            <button type="button" data-close-modal class="inline-flex h-9 items-center justify-center rounded-md border border-input bg-card px-4 text-sm font-medium text-foreground hover:bg-accent">Cancel</button>
+            <button type="button" id="officerConfirmSubmit" class="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">Confirm</button>
         </div>
     </div>
 </div>

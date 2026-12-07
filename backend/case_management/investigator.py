@@ -10,7 +10,7 @@ CASE_STATUS_OPTIONS: List[str] = [
     "Closed",
 ]
 
-CASE_PRIORITIES: List[str] = ["High", "Medium", "Low"]
+CASE_PRIORITIES: List[str] = ["Low", "Medium", "High", "Critical"]
 
 
 def validate_case_update(form_data: dict) -> Tuple[bool, List[str]]:
@@ -27,13 +27,11 @@ def validate_case_update(form_data: dict) -> Tuple[bool, List[str]]:
         errors.append("Please select a valid case status.")
     if priority not in CASE_PRIORITIES:
         errors.append("Please select a valid priority level.")
-    if not internal_note and not student_update and not decision:
-        errors.append(
-            "Please enter an internal investigation note, a student-visible update, or a decision."
-        )
     if status in ("Resolved", "Closed") and len(decision) < 10:
         errors.append(
-            "A final decision summary (at least 10 characters) is required when marking a case Resolved or Closed."
+            "A decision of at least 10 characters is required when the status is Resolved or Closed."
         )
+    if not internal_note and not student_update and not decision and status not in CASE_STATUS_OPTIONS:
+        errors.append("Please provide an update or decision.")
 
     return (len(errors) == 0, errors)

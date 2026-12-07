@@ -1,84 +1,98 @@
 {% extends 'auth/auth_base.html' %}
 
-{% block title %}Student Registration{% endblock %}
+{% block title %}Register{% endblock %}
+{% block auth_width %}max-w-xl{% endblock %}
+{% block auth_heading %}Create your student account{% endblock %}
+{% block auth_subtitle %}Register to submit complaints and follow their progress.{% endblock %}
 
 {% block auth_content %}
-<div class="cs-auth-card cs-auth-card-wide">
-    <div class="text-center mb-4">
-        <div class="d-inline-flex align-items-center justify-content-center rounded-3 mb-3" style="width: 48px; height: 48px; background-color: var(--cs-navy);">
-            <img src="{{ url_for('static', filename='images/campusshield-mark.svg') }}" alt="CampusShield" width="28" height="28">
-        </div>
-        <h1 class="h4 fw-bold mb-1" style="color: var(--cs-navy);">Student Registration</h1>
-        <p class="text-muted small mb-0">Register with your university credentials to submit and track reports</p>
-    </div>
-
-    {% include 'partials/flash_messages.html' %}
-
-    <form method="POST" action="{{ url_for('main.register') }}" class="needs-validation" novalidate>
-        <div class="row g-3">
-            <div class="col-md-6">
-                <label for="regFullName" class="form-label fw-medium small">Full Name <span class="text-danger">*</span></label>
-                <input type="text" id="regFullName" name="full_name" class="form-control" minlength="2" placeholder="e.g., Amna Tariq" value="{{ form_values.full_name }}" required>
-                <div class="invalid-feedback">Please enter your full name.</div>
-            </div>
-
-            <div class="col-md-6">
-                <label for="regStudentId" class="form-label fw-medium small">Student ID <span class="text-danger">*</span></label>
-                <input type="text" id="regStudentId" name="student_id" class="form-control" minlength="3" placeholder="e.g., STU-2026-0142" value="{{ form_values.student_id }}" required>
-                <div class="invalid-feedback">Please enter your university Student ID.</div>
-            </div>
-
-            <div class="col-md-7">
-                <label for="regEmail" class="form-label fw-medium small">University Email <span class="text-danger">*</span></label>
-                <input type="email" id="regEmail" name="email" class="form-control" placeholder="name@university.edu" value="{{ form_values.email }}" required>
-                <div class="invalid-feedback">Please provide a valid university email address.</div>
-            </div>
-
-            <div class="col-md-5">
-                <label for="regDepartment" class="form-label fw-medium small">Department</label>
-                <input type="text" id="regDepartment" name="department" class="form-control" placeholder="e.g., Computer Science" value="{{ form_values.department }}">
-            </div>
-
-            <div class="col-md-6">
-                <label for="regPassword" class="form-label fw-medium small">Password <span class="text-danger">*</span></label>
-                <div class="input-group">
-                    <input type="password" id="regPassword" name="password" class="form-control" minlength="6" placeholder="Minimum 6 characters" required>
-                    <button type="button" class="btn btn-outline-secondary" data-toggle-password="regPassword" aria-label="Show password">
-                        <i class="bi bi-eye"></i>
-                    </button>
-                    <div class="invalid-feedback">Password must be at least 6 characters.</div>
-                </div>
-            </div>
-
-            <div class="col-md-6">
-                <label for="regConfirmPassword" class="form-label fw-medium small">Confirm Password <span class="text-danger">*</span></label>
-                <div class="input-group">
-                    <input type="password" id="regConfirmPassword" name="confirm_password" class="form-control" minlength="6" placeholder="Re-enter password" required>
-                    <button type="button" class="btn btn-outline-secondary" data-toggle-password="regConfirmPassword" aria-label="Show password">
-                        <i class="bi bi-eye"></i>
-                    </button>
-                    <div class="invalid-feedback">Passwords must match.</div>
-                </div>
-            </div>
-
-            <div class="col-12">
-                <div class="form-check">
-                    <input class="form-check-input" type="checkbox" id="regTerms" name="terms" required>
-                    <label class="form-check-label small text-muted" for="regTerms">
-                        I confirm that the registration details are accurate and acknowledge CampusShield's university confidentiality guidelines.
-                    </label>
-                    <div class="invalid-feedback">Please accept the terms and confidentiality guidelines.</div>
-                </div>
-            </div>
+<form method="POST" action="{{ url_for('main.register') }}" data-validate novalidate class="space-y-5">
+    <div class="grid gap-5 sm:grid-cols-2">
+        <div class="space-y-1.5">
+            <label for="regName" class="block text-sm font-medium text-foreground">Full name<span class="ml-0.5 text-danger">*</span></label>
+            <input id="regName" name="full_name" type="text" autocomplete="name" minlength="3" placeholder="Your full name" value="{{ form_values.full_name }}" required data-error-target="regNameError" class="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+            <p id="regNameError" role="alert" class="hidden flex items-center gap-1.5 text-xs font-medium text-danger">
+                <i data-lucide="alert-circle" class="size-3.5 shrink-0"></i> Enter your full name.
+            </p>
         </div>
 
-        <button type="submit" class="btn btn-cs-primary w-100 py-2 mt-4 mb-3">
-            Create Student Account
-        </button>
-    </form>
+        <div class="space-y-1.5">
+            <label for="regStudentId" class="block text-sm font-medium text-foreground">Student ID<span class="ml-0.5 text-danger">*</span></label>
+            <input id="regStudentId" name="student_id" type="text" minlength="3" placeholder="e.g. CS-2023-0142" value="{{ form_values.student_id }}" required data-error-target="regStudentIdError" class="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+            <p id="regStudentIdError" role="alert" class="hidden flex items-center gap-1.5 text-xs font-medium text-danger">
+                <i data-lucide="alert-circle" class="size-3.5 shrink-0"></i> Enter your student ID.
+            </p>
+        </div>
 
-    <div class="text-center small text-muted border-top pt-3">
-        Already have an account? <a href="{{ url_for('main.login') }}" class="fw-semibold text-primary">Sign In</a>
+        <div class="space-y-1.5">
+            <label for="regEmail" class="block text-sm font-medium text-foreground">University email<span class="ml-0.5 text-danger">*</span></label>
+            <input id="regEmail" name="email" type="email" autocomplete="email" placeholder="name@student.campus.edu" value="{{ form_values.email }}" required data-error-target="regEmailError" class="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+            <p id="regEmailError" role="alert" class="hidden flex items-center gap-1.5 text-xs font-medium text-danger">
+                <i data-lucide="alert-circle" class="size-3.5 shrink-0"></i> Enter a valid university email address.
+            </p>
+        </div>
+
+        <div class="space-y-1.5">
+            <label for="regDept" class="block text-sm font-medium text-foreground">Department<span class="ml-0.5 text-danger">*</span></label>
+            <input id="regDept" name="department" type="text" minlength="2" placeholder="e.g. Computer Science" value="{{ form_values.department }}" required data-error-target="regDeptError" class="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+            <p id="regDeptError" role="alert" class="hidden flex items-center gap-1.5 text-xs font-medium text-danger">
+                <i data-lucide="alert-circle" class="size-3.5 shrink-0"></i> Enter your department.
+            </p>
+        </div>
+
+        <div class="space-y-1.5">
+            <label for="regPassword" class="block text-sm font-medium text-foreground">Password<span class="ml-0.5 text-danger">*</span></label>
+            <div class="relative">
+                <input id="regPassword" name="password" type="password" autocomplete="new-password" minlength="8" required data-error-target="regPwError" class="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 pr-10 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+                <button type="button" data-toggle-password="regPassword" aria-label="Show password" class="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground hover:text-foreground">
+                    <i data-lucide="eye" data-eye class="size-4"></i>
+                    <i data-lucide="eye-off" data-eye-off class="hidden size-4"></i>
+                </button>
+            </div>
+            <div id="passwordStrengthWrap" class="hidden flex items-center gap-2 pt-1" aria-live="polite">
+                <div class="flex flex-1 gap-1">
+                    <span data-strength-bar class="h-1 flex-1 rounded-full bg-border"></span>
+                    <span data-strength-bar class="h-1 flex-1 rounded-full bg-border"></span>
+                    <span data-strength-bar class="h-1 flex-1 rounded-full bg-border"></span>
+                    <span data-strength-bar class="h-1 flex-1 rounded-full bg-border"></span>
+                </div>
+                <span id="passwordStrengthLabel" class="text-xs text-muted-foreground"></span>
+            </div>
+            <p id="regPwError" role="alert" class="hidden flex items-center gap-1.5 text-xs font-medium text-danger">
+                <i data-lucide="alert-circle" class="size-3.5 shrink-0"></i> Use at least 8 characters.
+            </p>
+        </div>
+
+        <div class="space-y-1.5">
+            <label for="regConfirmPassword" class="block text-sm font-medium text-foreground">Confirm password<span class="ml-0.5 text-danger">*</span></label>
+            <div class="relative">
+                <input id="regConfirmPassword" name="confirm_password" type="password" autocomplete="new-password" minlength="8" required data-error-target="regConfirmError" class="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 pr-10 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+                <button type="button" data-toggle-password="regConfirmPassword" aria-label="Show password" class="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground hover:text-foreground">
+                    <i data-lucide="eye" data-eye class="size-4"></i>
+                    <i data-lucide="eye-off" data-eye-off class="hidden size-4"></i>
+                </button>
+            </div>
+            <p id="regConfirmError" role="alert" class="hidden flex items-center gap-1.5 text-xs font-medium text-danger">
+                <i data-lucide="alert-circle" class="size-3.5 shrink-0"></i> The passwords do not match.
+            </p>
+        </div>
     </div>
-</div>
+
+    <div>
+        <label class="flex items-start gap-2.5 text-sm text-muted-foreground">
+            <input id="regTerms" name="terms" type="checkbox" required data-error-target="regTermsError" class="mt-0.5 size-4 rounded border border-input accent-primary">
+            <span>I understand that reports are handled confidentially and that false reports may lead to disciplinary action.</span>
+        </label>
+        <p id="regTermsError" role="alert" class="hidden mt-1.5 text-xs font-medium text-danger">Confirm that you accept the confidentiality policy.</p>
+    </div>
+
+    <button type="submit" class="inline-flex h-11 w-full items-center justify-center rounded-md bg-primary px-6 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">
+        Create account
+    </button>
+
+    <p class="text-center text-sm text-muted-foreground">
+        Already registered?
+        <a href="{{ url_for('main.login') }}" class="font-semibold text-primary hover:underline">Log in</a>
+    </p>
+</form>
 {% endblock %}

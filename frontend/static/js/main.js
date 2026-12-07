@@ -1,219 +1,482 @@
 /**
  * CampusShield Frontend Interactions
+ * Theme switching (Light/Dark/System), sidebar collapse/mobile drawer,
+ * dropdowns, modals, password toggles, strength meter, and form validation.
  */
 
-document.addEventListener("DOMContentLoaded", () => {
-    initSidebarToggle();
-    initFormValidation();
-    initPasswordToggles();
-    initPasswordMatchCheck();
-    initCharacterCounters();
-    initRoleModal();
-    initUserDetailsModal();
-    initAssignComplaintModal();
-    initCreateUserRoleToggle();
-    initOfficerDecisionHint();
-});
+(function () {
+    const THEME_KEY = "campusshield-theme";
 
-function initSidebarToggle() {
-    const toggleBtn = document.getElementById("sidebarToggleBtn");
-    const backdrop = document.getElementById("sidebarBackdrop");
-    const body = document.body;
-
-    if (!toggleBtn) return;
-
-    if (window.innerWidth >= 992 && localStorage.getItem("cs_sidebar_collapsed") === "true") {
-        body.classList.add("cs-sidebar-collapsed");
+    function applyTheme(choice, animate) {
+        const root = document.documentElement;
+        const dark =
+            choice === "dark" ||
+            (choice === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        if (animate) {
+            root.classList.add("theme-switching");
+            window.setTimeout(() => root.classList.remove("theme-switching"), 300);
+        }
+        root.classList.toggle("dark", dark);
+        document.querySelectorAll("[data-theme-check]").forEach((el) => {
+            el.classList.toggle("hidden", el.getAttribute("data-theme-check") !== choice);
+        });
     }
 
-    toggleBtn.addEventListener("click", () => {
-        if (window.innerWidth < 992) {
-            body.classList.toggle("cs-sidebar-open");
-        } else {
-            body.classList.toggle("cs-sidebar-collapsed");
-            localStorage.setItem(
-                "cs_sidebar_collapsed",
-                body.classList.contains("cs-sidebar-collapsed") ? "true" : "false"
-            );
+    document.addEventListener("DOMContentLoaded", () => {
+        if (window.lucide && typeof window.lucide.createIcons === "function") {
+            window.lucide.createIcons();
         }
+
+        initThemeMenu();
+        initSidebar();
+        initDropdowns();
+        initModals();
+        initPasswordToggles();
+        initPasswordStrength();
+        initCharCounters();
+        initNotifications();
+        initFormValidation();
+        initOfficerConfirm();
+        initAssignModal();
+        initRoleModal();
+        initUserDetailsModal();
+        initToggleUserModal();
+        initCreateUserModal();
     });
 
-    if (backdrop) {
-        backdrop.addEventListener("click", () => {
-            body.classList.remove("cs-sidebar-open");
+    function initThemeMenu() {
+        const saved = localStorage.getItem(THEME_KEY) || "system";
+        applyTheme(saved, false);
+
+        window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+            if ((localStorage.getItem(THEME_KEY) || "system") === "system") {
+                applyTheme("system", true);
+            }
+        });
+
+        document.querySelectorAll("[data-set-theme]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const next = btn.getAttribute("data-set-theme") || "system";
+                localStorage.setItem(THEME_KEY, next);
+                applyTheme(next, true);
+                closeAllDropdowns();
+            });
         });
     }
-}
 
-function initFormValidation() {
-    const forms = document.querySelectorAll(".needs-validation");
-    forms.forEach((form) => {
-        form.addEventListener("submit", (event) => {
-            if (!form.checkValidity()) {
-                event.preventDefault();
-                event.stopPropagation();
+    function initSidebar() {
+        const sidebar = document.getElementById("csSidebar");
+        const mainWrap = document.getElementById("csMainWrap");
+        const mobileBtn = document.getElementById("csMobileMenuBtn");
+        const mobileClose = document.getElementById("csMobileCloseBtn");
+        const backdrop = document.getElementById("csMobileBackdrop");
+        const collapseBtn = document.getElementById("csCollapseBtn");
+
+        if (!sidebar) return;
+
+        const openMobile = () => {
+            sidebar.classList.remove("-translate-x-full");
+            sidebar.classList.add("translate-x-0");
+            if (backdrop) backdrop.classList.remove("hidden");
+        };
+        const closeMobile = () => {
+            sidebar.classList.add("-translate-x-full");
+            sidebar.classList.remove("translate-x-0");
+            if (backdrop) backdrop.classList.add("hidden");
+        };
+
+        if (mobileBtn) mobileBtn.addEventListener("click", openMobile);
+        if (mobileClose) mobileClose.addEventListener("click", closeMobile);
+        if (backdrop) backdrop.addEventListener("click", closeMobile);
+
+        const setCollapsed = (collapsed) => {
+            sidebar.classList.toggle("lg:w-[74px]", collapsed);
+            sidebar.classList.toggle("w-64", true);
+            if (mainWrap) {
+                mainWrap.classList.toggle("lg:pl-[74px]", collapsed);
+                mainWrap.classList.toggle("lg:pl-64", !collapsed);
             }
-            form.classList.add("was-validated");
-        });
-    });
-}
-
-function initPasswordToggles() {
-    const buttons = document.querySelectorAll("[data-toggle-password]");
-    buttons.forEach((btn) => {
-        btn.addEventListener("click", () => {
-            const targetId = btn.getAttribute("data-toggle-password");
-            const input = document.getElementById(targetId);
-            const icon = btn.querySelector("i");
-            if (!input) return;
-
-            const isPassword = input.type === "password";
-            input.type = isPassword ? "text" : "password";
-            if (icon) {
-                icon.className = isPassword ? "bi bi-eye-slash" : "bi bi-eye";
+            document.querySelectorAll("[data-collapse-hide]").forEach((el) => {
+                el.classList.toggle("lg:hidden", collapsed);
+            });
+            document.querySelectorAll("[data-collapse-show]").forEach((el) => {
+                el.classList.toggle("hidden", !collapsed);
+                el.classList.toggle("lg:inline-flex", collapsed);
+            });
+            document.querySelectorAll("[data-collapse-center]").forEach((el) => {
+                el.classList.toggle("lg:justify-center", collapsed);
+                el.classList.toggle("lg:px-0", collapsed);
+            });
+            const iconOpen = document.getElementById("csCollapseIconOpen");
+            const iconClose = document.getElementById("csCollapseIconClose");
+            if (iconOpen && iconClose) {
+                iconOpen.classList.toggle("hidden", !collapsed);
+                iconClose.classList.toggle("hidden", collapsed);
             }
-            btn.setAttribute("aria-label", isPassword ? "Hide password" : "Show password");
-        });
-    });
-}
+            localStorage.setItem("cs_sidebar_collapsed", collapsed ? "true" : "false");
+        };
 
-function initPasswordMatchCheck() {
-    const passwordInput = document.getElementById("regPassword");
-    const confirmInput = document.getElementById("regConfirmPassword");
-    if (!passwordInput || !confirmInput) return;
-
-    const validateMatch = () => {
-        if (confirmInput.value && passwordInput.value !== confirmInput.value) {
-            confirmInput.setCustomValidity("Passwords do not match.");
-        } else {
-            confirmInput.setCustomValidity("");
+        if (localStorage.getItem("cs_sidebar_collapsed") === "true") {
+            setCollapsed(true);
         }
-    };
 
-    passwordInput.addEventListener("input", validateMatch);
-    confirmInput.addEventListener("input", validateMatch);
-}
+        if (collapseBtn) {
+            collapseBtn.addEventListener("click", () => {
+                const isCollapsed = sidebar.classList.contains("lg:w-[74px]");
+                setCollapsed(!isCollapsed);
+            });
+        }
+    }
 
-function initCharacterCounters() {
-    const textareas = document.querySelectorAll("[data-char-counter]");
-    textareas.forEach((textarea) => {
-        const targetId = textarea.getAttribute("data-char-counter");
-        const counterEl = document.getElementById(targetId);
-        if (!counterEl) return;
-
-        const updateCount = () => {
-            counterEl.textContent = `${textarea.value.length} characters`;
-        };
-        textarea.addEventListener("input", updateCount);
-        updateCount();
-    });
-}
-
-function initRoleModal() {
-    const roleModalEl = document.getElementById("changeRoleModal");
-    if (!roleModalEl) return;
-
-    roleModalEl.addEventListener("show.bs.modal", (event) => {
-        const trigger = event.relatedTarget;
-        if (!trigger) return;
-
-        const userId = trigger.getAttribute("data-user-id") || "";
-        const userName = trigger.getAttribute("data-user-name") || "";
-        const currentRole = trigger.getAttribute("data-current-role") || "Student";
-
-        const userIdInput = roleModalEl.querySelector("#modalUserIdInput");
-        const userDisplay = roleModalEl.querySelector("#modalUserDisplay");
-        const roleSelect = roleModalEl.querySelector("#modalRoleSelect");
-
-        if (userIdInput) userIdInput.value = userId;
-        if (userDisplay) userDisplay.textContent = userName;
-        if (roleSelect) roleSelect.value = currentRole;
-    });
-}
-
-function initUserDetailsModal() {
-    const detailsModalEl = document.getElementById("userDetailsModal");
-    if (!detailsModalEl) return;
-
-    detailsModalEl.addEventListener("show.bs.modal", (event) => {
-        const trigger = event.relatedTarget;
-        if (!trigger) return;
-
-        const fields = {
-            "#detailUserName": trigger.getAttribute("data-user-name") || "—",
-            "#detailUserEmail": trigger.getAttribute("data-user-email") || "—",
-            "#detailUserStudentId": trigger.getAttribute("data-user-student-id") || "N/A",
-            "#detailUserRole": trigger.getAttribute("data-user-role") || "—",
-            "#detailUserDept": trigger.getAttribute("data-user-dept") || "Not specified",
-            "#detailUserStatus": trigger.getAttribute("data-user-status") || "—",
-            "#detailUserCreated": trigger.getAttribute("data-user-created") || "—",
-        };
-        Object.entries(fields).forEach(([selector, value]) => {
-            const el = detailsModalEl.querySelector(selector);
-            if (el) el.textContent = value;
+    function closeAllDropdowns() {
+        document.querySelectorAll("[data-dropdown-menu]").forEach((menu) => {
+            menu.classList.add("hidden");
         });
-    });
-}
+    }
 
-function initAssignComplaintModal() {
-    const assignModalEl = document.getElementById("assignComplaintModal");
-    if (!assignModalEl) return;
+    function initDropdowns() {
+        document.querySelectorAll("[data-dropdown-trigger]").forEach((trigger) => {
+            trigger.addEventListener("click", (e) => {
+                e.stopPropagation();
+                const id = trigger.getAttribute("data-dropdown-trigger");
+                const menu = document.getElementById(id);
+                if (!menu) return;
+                const wasHidden = menu.classList.contains("hidden");
+                closeAllDropdowns();
+                if (wasHidden) menu.classList.remove("hidden");
+            });
+        });
 
-    assignModalEl.addEventListener("show.bs.modal", (event) => {
-        const trigger = event.relatedTarget;
-        if (!trigger) return;
+        document.addEventListener("click", (e) => {
+            if (!e.target.closest("[data-dropdown-menu]")) {
+                closeAllDropdowns();
+            }
+        });
+    }
 
-        const ref = trigger.getAttribute("data-ref") || "";
-        const subject = trigger.getAttribute("data-subject") || "";
-        const currentOfficer = trigger.getAttribute("data-officer-id") || "";
-        const currentPriority = trigger.getAttribute("data-priority") || "Medium";
+    function openModal(modal) {
+        if (!modal) return;
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+    }
 
-        const form = assignModalEl.querySelector("#assignComplaintForm");
-        const refDisplay = assignModalEl.querySelector("#assignRefDisplay");
-        const subjectDisplay = assignModalEl.querySelector("#assignSubjectDisplay");
-        const officerSelect = assignModalEl.querySelector("#assignOfficerSelect");
-        const prioritySelect = assignModalEl.querySelector("#assignPrioritySelect");
+    function closeModal(modal) {
+        if (!modal) return;
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+    }
 
-        if (form) form.action = `/admin/complaints/${encodeURIComponent(ref)}/assign`;
-        if (refDisplay) refDisplay.textContent = ref;
-        if (subjectDisplay) subjectDisplay.textContent = subject;
-        if (officerSelect) officerSelect.value = currentOfficer;
-        if (prioritySelect) prioritySelect.value = currentPriority;
-    });
-}
+    function initModals() {
+        document.querySelectorAll("[data-close-modal]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const modal = btn.closest("[data-modal]");
+                closeModal(modal);
+            });
+        });
 
-function initCreateUserRoleToggle() {
-    const roleSelect = document.getElementById("createUserRole");
-    const studentIdGroup = document.getElementById("createStudentIdGroup");
-    const studentIdInput = document.getElementById("createUserStudentId");
-    if (!roleSelect || !studentIdGroup || !studentIdInput) return;
+        document.querySelectorAll("[data-modal]").forEach((modal) => {
+            modal.addEventListener("click", (e) => {
+                if (e.target === modal) closeModal(modal);
+            });
+        });
 
-    const syncVisibility = () => {
-        const isStudent = roleSelect.value === "Student";
-        studentIdInput.required = isStudent;
-        studentIdGroup.classList.toggle("opacity-75", !isStudent);
-    };
-    roleSelect.addEventListener("change", syncVisibility);
-    syncVisibility();
-}
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") {
+                document.querySelectorAll("[data-modal]").forEach(closeModal);
+                closeAllDropdowns();
+            }
+        });
+    }
 
-function initOfficerDecisionHint() {
-    const statusSelect = document.getElementById("caseStatusSelect");
-    const decisionInput = document.getElementById("caseDecisionInput");
-    const hint = document.getElementById("decisionRequiredHint");
+    function initPasswordToggles() {
+        document.querySelectorAll("[data-toggle-password]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const id = btn.getAttribute("data-toggle-password");
+                const input = document.getElementById(id);
+                if (!input) return;
+                const show = input.type === "password";
+                input.type = show ? "text" : "password";
+                const eye = btn.querySelector("[data-eye]");
+                const eyeOff = btn.querySelector("[data-eye-off]");
+                if (eye && eyeOff) {
+                    eye.classList.toggle("hidden", show);
+                    eyeOff.classList.toggle("hidden", !show);
+                }
+                btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+            });
+        });
+    }
 
-    if (!statusSelect || !decisionInput || !hint) return;
+    function initPasswordStrength() {
+        const pwInput = document.getElementById("regPassword");
+        const confirmInput = document.getElementById("regConfirmPassword");
+        const meterWrap = document.getElementById("passwordStrengthWrap");
+        const meterLabel = document.getElementById("passwordStrengthLabel");
+        const bars = document.querySelectorAll("[data-strength-bar]");
 
-    const syncRequirement = () => {
-        const needsDecision =
-            statusSelect.value === "Resolved" || statusSelect.value === "Closed";
-        decisionInput.required = needsDecision;
-        hint.classList.toggle("text-primary", needsDecision);
-        hint.textContent = needsDecision
-            ? "Required when status is Resolved or Closed (minimum 10 characters)."
-            : "Optional while investigation is open; required when Resolved or Closed.";
-    };
+        if (pwInput && meterWrap) {
+            const labels = ["Too short", "Weak", "Fair", "Good", "Strong"];
+            pwInput.addEventListener("input", () => {
+                const val = pwInput.value;
+                meterWrap.classList.toggle("hidden", !val);
+                let score = 0;
+                if (val.length >= 8) score++;
+                if (/[A-Z]/.test(val) && /[a-z]/.test(val)) score++;
+                if (/\d/.test(val)) score++;
+                if (/[^A-Za-z0-9]/.test(val)) score++;
+                if (meterLabel) meterLabel.textContent = labels[score] || "";
+                bars.forEach((bar, idx) => {
+                    bar.className = "h-1 flex-1 rounded-full ";
+                    if (idx < score) {
+                        bar.className += score >= 3 ? "bg-resolved" : "bg-pending";
+                    } else {
+                        bar.className += "bg-border";
+                    }
+                });
+            });
+        }
 
-    statusSelect.addEventListener("change", syncRequirement);
-    syncRequirement();
-}
+        if (pwInput && confirmInput) {
+            const checkMatch = () => {
+                if (confirmInput.value && confirmInput.value !== pwInput.value) {
+                    confirmInput.setCustomValidity("The passwords do not match.");
+                } else {
+                    confirmInput.setCustomValidity("");
+                }
+            };
+            pwInput.addEventListener("input", checkMatch);
+            confirmInput.addEventListener("input", checkMatch);
+        }
+    }
+
+    function initCharCounters() {
+        document.querySelectorAll("[data-char-counter]").forEach((textarea) => {
+            const targetId = textarea.getAttribute("data-char-counter");
+            const max = textarea.getAttribute("maxlength");
+            const el = document.getElementById(targetId);
+            if (!el) return;
+            const update = () => {
+                el.textContent = max
+                    ? `${textarea.value.length} / ${max} characters`
+                    : `${textarea.value.length} characters`;
+            };
+            textarea.addEventListener("input", update);
+            update();
+        });
+    }
+
+    function initNotifications() {
+        const markBtn = document.getElementById("markAllReadBtn");
+        const badge = document.getElementById("notifBadge");
+        if (!markBtn) return;
+        markBtn.addEventListener("click", () => {
+            document.querySelectorAll("[data-notif-dot]").forEach((dot) => {
+                dot.classList.remove("bg-primary");
+                dot.classList.add("bg-border");
+            });
+            if (badge) badge.classList.add("hidden");
+            markBtn.disabled = true;
+        });
+    }
+
+    function initFormValidation() {
+        document.querySelectorAll("form[data-validate]").forEach((form) => {
+            const syncField = (field) => {
+                const errId = field.getAttribute("data-error-target");
+                const errEl = errId ? document.getElementById(errId) : null;
+                if (!field.checkValidity()) {
+                    field.classList.add("border-danger");
+                    if (errEl) errEl.classList.remove("hidden");
+                } else {
+                    field.classList.remove("border-danger");
+                    if (errEl) errEl.classList.add("hidden");
+                }
+            };
+
+            form.querySelectorAll("input, select, textarea").forEach((field) => {
+                field.addEventListener("input", () => syncField(field));
+                field.addEventListener("change", () => syncField(field));
+            });
+
+            form.addEventListener("submit", (e) => {
+                if (!form.checkValidity()) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    form.querySelectorAll("input, select, textarea").forEach(syncField);
+                }
+            });
+        });
+    }
+
+    function initOfficerConfirm() {
+        const form = document.getElementById("officerCaseForm");
+        const statusSelect = document.getElementById("caseStatusSelect");
+        const decisionInput = document.getElementById("caseDecisionInput");
+        const hintEl = document.getElementById("decisionRequiredHint");
+        const confirmModal = document.getElementById("officerConfirmModal");
+        const confirmTitle = document.getElementById("officerConfirmTitle");
+        const confirmBtn = document.getElementById("officerConfirmSubmit");
+
+        if (!form || !statusSelect || !decisionInput) return;
+
+        const initialStatus = statusSelect.getAttribute("data-initial-status") || "";
+        const syncDecision = () => {
+            const needs = statusSelect.value === "Resolved" || statusSelect.value === "Closed";
+            decisionInput.required = needs;
+            if (hintEl) {
+                hintEl.textContent = needs
+                    ? "Required when status is Resolved or Closed (minimum 10 characters)."
+                    : "Optional while investigation is open; required when Resolved or Closed.";
+            }
+        };
+        statusSelect.addEventListener("change", syncDecision);
+        syncDecision();
+
+        let confirmed = false;
+        form.addEventListener("submit", (e) => {
+            const needs = statusSelect.value === "Resolved" || statusSelect.value === "Closed";
+            if (!form.checkValidity()) return;
+            if (needs && statusSelect.value !== initialStatus && !confirmed && confirmModal) {
+                e.preventDefault();
+                if (confirmTitle) confirmTitle.textContent = `Mark this case as ${statusSelect.value}?`;
+                if (confirmBtn) confirmBtn.textContent = `Mark as ${statusSelect.value}`;
+                openModal(confirmModal);
+            }
+        });
+
+        if (confirmBtn) {
+            confirmBtn.addEventListener("click", () => {
+                confirmed = true;
+                closeModal(confirmModal);
+                form.submit();
+            });
+        }
+    }
+
+    function initAssignModal() {
+        const modal = document.getElementById("assignComplaintModal");
+        if (!modal) return;
+        const form = document.getElementById("assignComplaintForm");
+        const titleEl = document.getElementById("assignModalTitle");
+        const refEl = document.getElementById("assignRefDisplay");
+        const subjEl = document.getElementById("assignSubjectDisplay");
+        const officerSelect = document.getElementById("assignOfficerSelect");
+        const prioritySelect = document.getElementById("assignPrioritySelect");
+
+        document.querySelectorAll("[data-open-assign]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const ref = btn.getAttribute("data-ref") || "";
+                const subject = btn.getAttribute("data-subject") || "";
+                const officerId = btn.getAttribute("data-officer-id") || "";
+                const priority = btn.getAttribute("data-priority") || "Medium";
+
+                if (form) form.action = `/admin/complaints/${encodeURIComponent(ref)}/assign`;
+                if (titleEl) titleEl.textContent = officerId ? "Reassign complaint" : "Assign complaint";
+                if (refEl) refEl.textContent = ref;
+                if (subjEl) subjEl.textContent = subject;
+                if (officerSelect) officerSelect.value = officerId;
+                if (prioritySelect) prioritySelect.value = priority;
+                openModal(modal);
+            });
+        });
+    }
+
+    function initRoleModal() {
+        const modal = document.getElementById("changeRoleModal");
+        if (!modal) return;
+        const idInput = document.getElementById("modalUserIdInput");
+        const displayEl = document.getElementById("modalUserDisplay");
+        const roleSelect = document.getElementById("modalRoleSelect");
+
+        document.querySelectorAll("[data-open-role-modal]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                if (idInput) idInput.value = btn.getAttribute("data-user-id") || "";
+                if (displayEl) {
+                    displayEl.textContent = `${btn.getAttribute("data-user-name") || ""} — ${btn.getAttribute("data-user-email") || ""}`;
+                }
+                if (roleSelect) roleSelect.value = btn.getAttribute("data-current-role") || "Student";
+                openModal(modal);
+            });
+        });
+    }
+
+    function initUserDetailsModal() {
+        const modal = document.getElementById("userDetailsModal");
+        if (!modal) return;
+
+        document.querySelectorAll("[data-open-user-details]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const map = {
+                    detailUserName: btn.getAttribute("data-user-name") || "—",
+                    detailUserEmail: btn.getAttribute("data-user-email") || "—",
+                    detailUserStudentId: btn.getAttribute("data-user-student-id") || "N/A",
+                    detailUserRole: btn.getAttribute("data-user-role") || "—",
+                    detailUserDept: btn.getAttribute("data-user-dept") || "Not specified",
+                    detailUserStatus: btn.getAttribute("data-user-status") || "—",
+                    detailUserCreated: btn.getAttribute("data-user-created") || "—",
+                };
+                Object.entries(map).forEach(([id, val]) => {
+                    const node = document.getElementById(id);
+                    if (node) node.textContent = val;
+                });
+                openModal(modal);
+            });
+        });
+    }
+
+    function initToggleUserModal() {
+        const modal = document.getElementById("toggleStatusModal");
+        if (!modal) return;
+        const form = document.getElementById("toggleStatusForm");
+        const statusInput = document.getElementById("toggleNewStatusInput");
+        const titleEl = document.getElementById("toggleModalTitle");
+        const descEl = document.getElementById("toggleModalDesc");
+        const submitBtn = document.getElementById("toggleModalSubmit");
+
+        document.querySelectorAll("[data-open-toggle-status]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const userId = btn.getAttribute("data-user-id") || "";
+                const name = btn.getAttribute("data-user-name") || "";
+                const active = btn.getAttribute("data-is-active") === "true";
+
+                if (form) form.action = `/admin/users/${encodeURIComponent(userId)}/toggle-status`;
+                if (statusInput) statusInput.value = active ? "Inactive" : "Active";
+                if (titleEl) {
+                    titleEl.textContent = active
+                        ? "Deactivate this account?"
+                        : "Activate this account?";
+                }
+                if (descEl) {
+                    descEl.textContent = active
+                        ? `${name} will no longer be able to sign in.`
+                        : `${name} will be able to sign in again.`;
+                }
+                if (submitBtn) {
+                    submitBtn.textContent = active ? "Deactivate" : "Activate";
+                    submitBtn.className = active
+                        ? "inline-flex h-9 items-center justify-center rounded-md bg-destructive px-4 text-sm font-medium text-destructive-foreground transition-colors hover:bg-destructive/90"
+                        : "inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90";
+                }
+                openModal(modal);
+            });
+        });
+    }
+
+    function initCreateUserModal() {
+        const modal = document.getElementById("createUserModal");
+        const openBtn = document.getElementById("openCreateUserBtn");
+        const roleSelect = document.getElementById("createUserRole");
+        const studentInput = document.getElementById("createUserStudentId");
+
+        if (openBtn && modal) {
+            openBtn.addEventListener("click", () => openModal(modal));
+        }
+        if (roleSelect && studentInput) {
+            const sync = () => {
+                studentInput.required = roleSelect.value === "Student";
+            };
+            roleSelect.addEventListener("change", sync);
+            sync();
+        }
+    }
+})();

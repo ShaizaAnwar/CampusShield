@@ -24,22 +24,25 @@ class AuthService:
         full_name = (form_data.get("full_name") or "").strip()
         email = (form_data.get("email") or "").strip().lower()
         student_id = (form_data.get("student_id") or "").strip().upper()
+        department = (form_data.get("department") or "").strip()
         password = form_data.get("password") or ""
         confirm_password = form_data.get("confirm_password") or ""
         terms_accepted = form_data.get("terms") == "on"
 
-        if len(full_name) < 2:
-            errors.append("Full name is required (at least 2 characters).")
+        if len(full_name) < 3:
+            errors.append("Enter your full name (at least 3 characters).")
         if not email or not EMAIL_REGEX.match(email):
-            errors.append("Please enter a valid university email address.")
+            errors.append("Enter a valid university email address.")
         if len(student_id) < 3:
-            errors.append("Student ID is required (at least 3 characters).")
-        if len(password) < 6:
-            errors.append("Password must be at least 6 characters.")
+            errors.append("Enter your student ID (at least 3 characters).")
+        if len(department) < 2:
+            errors.append("Enter your department.")
+        if len(password) < 8:
+            errors.append("Use at least 8 characters for your password.")
         if password != confirm_password:
-            errors.append("Password and confirmation password do not match.")
+            errors.append("The passwords do not match.")
         if not terms_accepted:
-            errors.append("You must acknowledge the terms and confidentiality policy.")
+            errors.append("Confirm that you accept the confidentiality policy.")
 
         return (len(errors) == 0, errors)
 
@@ -67,7 +70,7 @@ class AuthService:
             full_name=form_data["full_name"],
             email=email,
             password=form_data["password"],
-            role="Student",  # Always Student for public registration
+            role="Student",
             student_id=student_id,
             department=form_data.get("department", ""),
             account_status="Active",
@@ -85,17 +88,12 @@ class AuthService:
         return {"success": True, "user": created}
 
     def authenticate(self, email: str, password: str) -> Dict:
-        """
-        Verify demonstration credentials against MongoDB `users`.
-
-        NOTE: Uses plain demonstration credential matching for this phase.
-        Password hashing is intentionally deferred to the security phase.
-        """
+        """Verify credentials against MongoDB `users`."""
         clean_email = (email or "").strip().lower()
         if not clean_email or not password:
             return {
                 "success": False,
-                "error": "Please enter both your university email and password.",
+                "error": "Enter your university email address and password.",
             }
 
         user = self.user_repo.find_by_email(clean_email)
@@ -105,7 +103,7 @@ class AuthService:
         if user.get("account_status") != "Active":
             return {
                 "success": False,
-                "error": "This account is currently deactivated. Please contact a System Administrator.",
+                "error": "This account is currently deactivated. Contact a System Administrator.",
             }
 
         if user.get("password") != password:
@@ -117,10 +115,6 @@ class AuthService:
             user_role=user["role"],
             action="User Logged In",
             related_record_id=user["id"],
-            details=f"Logged into {user['role']} portal",
+            details=f"Signed in to {user['role']} portal",
         )
         return {"success": True, "user": user}
-
-    def get_user_by_id(self, user_id: str):
-        """Fetch current user record from MongoDB."""
-        return self.user_repo.find_by_id(user_id)

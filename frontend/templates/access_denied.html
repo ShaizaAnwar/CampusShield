@@ -1,18 +1,37 @@
-{% extends 'base.html' %}
-
-{% block title %}Access Denied{% endblock %}
-
-{% block content %}
-<div class="cs-card">
-    <div class="cs-empty-state py-5">
-        <i class="bi bi-shield-x text-danger"></i>
-        <h1 class="h5 fw-bold text-dark">Access Restricted</h1>
-        <p class="text-muted small mb-4">
-            Your signed-in role (<strong>{{ active_role }}</strong>) does not have access to the <strong>{{ expected_role }}</strong> portal.
-        </p>
-        <a href="{{ url_for('main.index') }}" class="btn btn-cs-primary btn-sm">
-            <i class="bi bi-arrow-left me-1"></i> Return to My Dashboard
-        </a>
+{% from 'partials/macros.html' import logo, theme_toggle %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Access restricted — CampusShield</title>
+    {% include 'partials/head_assets.html' %}
+</head>
+<body class="min-h-screen bg-background text-foreground">
+    <div class="flex min-h-screen flex-col bg-background">
+        <header class="flex items-center justify-between px-5 py-4 sm:px-8">
+            <a href="{{ url_for('main.index') }}" aria-label="CampusShield home">{{ logo() }}</a>
+            {{ theme_toggle('accessDeniedTheme') }}
+        </header>
+        <main class="flex flex-1 items-center justify-center px-4 pb-16">
+            <div class="cs-enter w-full max-w-md rounded-xl border bg-card p-8 text-center shadow-card">
+                <span class="mx-auto inline-flex size-14 items-center justify-center rounded-full bg-danger/10 text-danger">
+                    <i data-lucide="shield-x" class="size-7"></i>
+                </span>
+                <h1 class="mt-4 text-xl font-bold">Access restricted</h1>
+                <p class="mt-2 text-sm text-muted-foreground">
+                    Your signed-in role (<strong class="text-foreground">{{ active_role }}</strong>) does not have access to the <strong class="text-foreground">{{ expected_role }}</strong> portal.
+                </p>
+                <div class="mt-6 flex flex-wrap justify-center gap-2">
+                    <a href="{{ dashboard_url or url_for('main.login') }}" class="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">
+                        <i data-lucide="arrow-left" class="size-4"></i> Return to my dashboard
+                    </a>
+                    <a href="{{ url_for('main.logout') }}" class="inline-flex h-9 items-center justify-center rounded-md border border-input bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-accent">
+                        Sign in as another user
+                    </a>
+                </div>
+            </div>
+        </main>
     </div>
-</div>
-{% endblock %}
+    <script src="{{ url_for('static', filename='vendor/lucide.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

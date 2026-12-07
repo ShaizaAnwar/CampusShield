@@ -1,80 +1,123 @@
+{% from 'partials/macros.html' import logo, logo_mark %}
 {% set user_role = active_role or (session_user.role if session_user else '') %}
 
-<aside class="cs-sidebar" aria-label="Primary Navigation">
-    <a href="{{ url_for('main.index') }}" class="cs-sidebar-brand">
-        <span class="cs-brand-mark">
-            <img src="{{ url_for('static', filename='images/campusshield-mark.svg') }}" alt="CampusShield" width="24" height="24">
-        </span>
-        <div class="cs-brand-text">
-            <div class="cs-brand-title">CampusShield</div>
-            <div class="cs-brand-subtitle">University Reporting</div>
-        </div>
-    </a>
+{% if user_role == 'Student' %}
+    {% set home_url = url_for('student.dashboard') %}
+    {% set portal_label = 'Student Portal' %}
+{% elif user_role == 'Case Officer' %}
+    {% set home_url = url_for('officer.dashboard') %}
+    {% set portal_label = 'Case Officer Portal' %}
+{% elif user_role == 'Auditor' %}
+    {% set home_url = url_for('auditor.dashboard') %}
+    {% set portal_label = 'Audit Portal' %}
+{% else %}
+    {% set home_url = url_for('admin.dashboard') %}
+    {% set portal_label = 'Administration' %}
+{% endif %}
 
-    <nav class="cs-sidebar-nav">
+<button type="button" id="csMobileBackdrop" aria-label="Close menu" class="hidden fixed inset-0 z-30 bg-navy/50 lg:hidden"></button>
+
+<aside id="csSidebar" class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width,transform] duration-200 lg:translate-x-0" aria-label="{{ portal_label }}">
+    <div class="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-sidebar-border px-4">
+        <a href="{{ home_url }}" class="min-w-0" aria-label="CampusShield dashboard">
+            <span data-collapse-show class="hidden">{{ logo_mark(on_navy=true) }}</span>
+            <span data-collapse-hide>{{ logo(on_navy=true, subtitle=true) }}</span>
+        </a>
+        <button type="button" id="csMobileCloseBtn" aria-label="Close menu" class="rounded-md p-1.5 text-sidebar-foreground hover:bg-sidebar-accent lg:hidden">
+            <i data-lucide="x" class="size-5"></i>
+        </button>
+    </div>
+
+    <nav class="flex-1 overflow-y-auto px-3 py-4" aria-label="{{ portal_label }}">
         {% if user_role == 'Student' %}
-            <div class="cs-nav-section-title">Student Portal</div>
-            <a href="{{ url_for('student.dashboard') }}" class="cs-nav-link {% if active_page == 'student_dashboard' %}active{% endif %}">
-                <i class="bi bi-grid"></i>
-                <span class="cs-nav-label">Dashboard</span>
-            </a>
-            <a href="{{ url_for('student.submit_complaint') }}" class="cs-nav-link {% if active_page == 'student_submit' %}active{% endif %}">
-                <i class="bi bi-file-earmark-plus"></i>
-                <span class="cs-nav-label">Submit Complaint</span>
-            </a>
-            <a href="{{ url_for('student.my_complaints') }}" class="cs-nav-link {% if active_page == 'student_complaints' %}active{% endif %}">
-                <i class="bi bi-folder2-open"></i>
-                <span class="cs-nav-label">My Complaints</span>
-            </a>
-            <a href="{{ url_for('student.profile') }}" class="cs-nav-link {% if active_page == 'student_profile' %}active{% endif %}">
-                <i class="bi bi-person-badge"></i>
-                <span class="cs-nav-label">Profile</span>
-            </a>
+            <div class="mb-3">
+                <p data-collapse-hide class="px-3 pb-1.5 pt-2 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-sidebar-foreground/60">Overview</p>
+                <a href="{{ url_for('student.dashboard') }}" data-collapse-center title="Dashboard" class="mb-0.5 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors {{ 'bg-sidebar-primary text-sidebar-primary-foreground' if active_page == 'student_dashboard' else 'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                    <i data-lucide="layout-dashboard" class="size-[1.1rem] shrink-0"></i>
+                    <span data-collapse-hide class="truncate">Dashboard</span>
+                </a>
+            </div>
+            <div class="mb-3">
+                <p data-collapse-hide class="px-3 pb-1.5 pt-2 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-sidebar-foreground/60">Complaints</p>
+                <a href="{{ url_for('student.my_complaints') }}" data-collapse-center title="My Complaints" class="mb-0.5 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors {{ 'bg-sidebar-primary text-sidebar-primary-foreground' if active_page == 'student_complaints' else 'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                    <i data-lucide="clipboard-list" class="size-[1.1rem] shrink-0"></i>
+                    <span data-collapse-hide class="truncate">My Complaints</span>
+                </a>
+                <a href="{{ url_for('student.submit_complaint') }}" data-collapse-center title="Submit Complaint" class="mb-0.5 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors {{ 'bg-sidebar-primary text-sidebar-primary-foreground' if active_page == 'student_submit' else 'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                    <i data-lucide="file-plus-2" class="size-[1.1rem] shrink-0"></i>
+                    <span data-collapse-hide class="truncate">Submit Complaint</span>
+                </a>
+            </div>
+            <div class="mb-3">
+                <p data-collapse-hide class="px-3 pb-1.5 pt-2 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-sidebar-foreground/60">Account</p>
+                <a href="{{ url_for('student.profile') }}" data-collapse-center title="My Profile" class="mb-0.5 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors {{ 'bg-sidebar-primary text-sidebar-primary-foreground' if active_page == 'student_profile' else 'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                    <i data-lucide="user-circle" class="size-[1.1rem] shrink-0"></i>
+                    <span data-collapse-hide class="truncate">My Profile</span>
+                </a>
+            </div>
 
         {% elif user_role == 'Case Officer' %}
-            <div class="cs-nav-section-title">Case Officer Portal</div>
-            <a href="{{ url_for('officer.dashboard') }}" class="cs-nav-link {% if active_page == 'officer_dashboard' %}active{% endif %}">
-                <i class="bi bi-grid"></i>
-                <span class="cs-nav-label">Dashboard</span>
-            </a>
-            <a href="{{ url_for('officer.assigned_complaints') }}" class="cs-nav-link {% if active_page == 'officer_cases' %}active{% endif %}">
-                <i class="bi bi-briefcase"></i>
-                <span class="cs-nav-label">Assigned Cases</span>
-            </a>
+            <div class="mb-3">
+                <p data-collapse-hide class="px-3 pb-1.5 pt-2 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-sidebar-foreground/60">Overview</p>
+                <a href="{{ url_for('officer.dashboard') }}" data-collapse-center title="Dashboard" class="mb-0.5 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors {{ 'bg-sidebar-primary text-sidebar-primary-foreground' if active_page == 'officer_dashboard' else 'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                    <i data-lucide="layout-dashboard" class="size-[1.1rem] shrink-0"></i>
+                    <span data-collapse-hide class="truncate">Dashboard</span>
+                </a>
+            </div>
+            <div class="mb-3">
+                <p data-collapse-hide class="px-3 pb-1.5 pt-2 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-sidebar-foreground/60">Investigation</p>
+                <a href="{{ url_for('officer.assigned_complaints') }}" data-collapse-center title="Assigned Cases" class="mb-0.5 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors {{ 'bg-sidebar-primary text-sidebar-primary-foreground' if active_page == 'officer_cases' else 'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                    <i data-lucide="folder-kanban" class="size-[1.1rem] shrink-0"></i>
+                    <span data-collapse-hide class="truncate">Assigned Cases</span>
+                </a>
+            </div>
 
         {% elif user_role == 'Auditor' %}
-            <div class="cs-nav-section-title">Auditor Portal</div>
-            <a href="{{ url_for('auditor.dashboard') }}" class="cs-nav-link {% if active_page == 'auditor_dashboard' %}active{% endif %}">
-                <i class="bi bi-grid"></i>
-                <span class="cs-nav-label">Dashboard</span>
-            </a>
-            <a href="{{ url_for('auditor.audit_logs') }}" class="cs-nav-link {% if active_page == 'auditor_logs' %}active{% endif %}">
-                <i class="bi bi-list-check"></i>
-                <span class="cs-nav-label">Audit Logs</span>
-            </a>
+            <div class="mb-3">
+                <p data-collapse-hide class="px-3 pb-1.5 pt-2 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-sidebar-foreground/60">Overview</p>
+                <a href="{{ url_for('auditor.dashboard') }}" data-collapse-center title="Dashboard" class="mb-0.5 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors {{ 'bg-sidebar-primary text-sidebar-primary-foreground' if active_page == 'auditor_dashboard' else 'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                    <i data-lucide="layout-dashboard" class="size-[1.1rem] shrink-0"></i>
+                    <span data-collapse-hide class="truncate">Dashboard</span>
+                </a>
+            </div>
+            <div class="mb-3">
+                <p data-collapse-hide class="px-3 pb-1.5 pt-2 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-sidebar-foreground/60">Monitoring</p>
+                <a href="{{ url_for('auditor.audit_logs') }}" data-collapse-center title="Audit Logs" class="mb-0.5 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors {{ 'bg-sidebar-primary text-sidebar-primary-foreground' if active_page == 'auditor_logs' else 'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                    <i data-lucide="scroll-text" class="size-[1.1rem] shrink-0"></i>
+                    <span data-collapse-hide class="truncate">Audit Logs</span>
+                </a>
+            </div>
 
         {% elif user_role == 'System Administrator' %}
-            <div class="cs-nav-section-title">Administration</div>
-            <a href="{{ url_for('admin.dashboard') }}" class="cs-nav-link {% if active_page == 'admin_dashboard' %}active{% endif %}">
-                <i class="bi bi-grid"></i>
-                <span class="cs-nav-label">Dashboard</span>
-            </a>
-            <a href="{{ url_for('admin.user_management') }}" class="cs-nav-link {% if active_page == 'admin_users' %}active{% endif %}">
-                <i class="bi bi-people"></i>
-                <span class="cs-nav-label">User Management</span>
-            </a>
-            <a href="{{ url_for('admin.complaint_assignment') }}" class="cs-nav-link {% if active_page == 'admin_complaints' %}active{% endif %}">
-                <i class="bi bi-diagram-3"></i>
-                <span class="cs-nav-label">Complaint Assignment</span>
-            </a>
+            <div class="mb-3">
+                <p data-collapse-hide class="px-3 pb-1.5 pt-2 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-sidebar-foreground/60">Overview</p>
+                <a href="{{ url_for('admin.dashboard') }}" data-collapse-center title="Dashboard" class="mb-0.5 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors {{ 'bg-sidebar-primary text-sidebar-primary-foreground' if active_page == 'admin_dashboard' else 'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                    <i data-lucide="layout-dashboard" class="size-[1.1rem] shrink-0"></i>
+                    <span data-collapse-hide class="truncate">Dashboard</span>
+                </a>
+            </div>
+            <div class="mb-3">
+                <p data-collapse-hide class="px-3 pb-1.5 pt-2 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-sidebar-foreground/60">Management</p>
+                <a href="{{ url_for('admin.user_management') }}" data-collapse-center title="User Management" class="mb-0.5 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors {{ 'bg-sidebar-primary text-sidebar-primary-foreground' if active_page == 'admin_users' else 'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                    <i data-lucide="users" class="size-[1.1rem] shrink-0"></i>
+                    <span data-collapse-hide class="truncate">User Management</span>
+                </a>
+                <a href="{{ url_for('admin.complaint_management') }}" data-collapse-center title="Complaints" class="mb-0.5 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors {{ 'bg-sidebar-primary text-sidebar-primary-foreground' if active_page == 'admin_complaints' else 'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                    <i data-lucide="clipboard-list" class="size-[1.1rem] shrink-0"></i>
+                    <span data-collapse-hide class="truncate">Complaints</span>
+                </a>
+                <a href="{{ url_for('admin.complaint_assignment') }}" data-collapse-center title="Assignment" class="mb-0.5 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors {{ 'bg-sidebar-primary text-sidebar-primary-foreground' if active_page == 'admin_assignments' else 'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                    <i data-lucide="user-cog" class="size-[1.1rem] shrink-0"></i>
+                    <span data-collapse-hide class="truncate">Assignment</span>
+                </a>
+            </div>
         {% endif %}
     </nav>
 
-    <div class="cs-sidebar-footer">
-        <a href="{{ url_for('main.logout') }}" class="cs-nav-link mb-0 text-white-50">
-            <i class="bi bi-box-arrow-left"></i>
-            <span class="cs-nav-label">Sign Out</span>
+    <div class="border-t border-sidebar-border p-3">
+        <a href="{{ url_for('main.logout') }}" data-collapse-center title="Sign out" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+            <i data-lucide="log-out" class="size-[1.1rem] shrink-0"></i>
+            <span data-collapse-hide>Sign out</span>
         </a>
     </div>
 </aside>
-<div class="cs-sidebar-backdrop" id="sidebarBackdrop"></div>

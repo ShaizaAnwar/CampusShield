@@ -1,4 +1,4 @@
-"""Authentication and public entry routes for CampusShield."""
+"""Authentication, landing page, and public entry routes for CampusShield."""
 
 from flask import Blueprint, flash, jsonify, redirect, render_template, request, session, url_for
 
@@ -14,15 +14,16 @@ audit_service = AuditService()
 
 @main_bp.route("/")
 def index():
-    """Send visitors directly to their role dashboard if signed in, or to Login."""
+    """Render the CampusShield landing page."""
+    dashboard_url = None
     if session.get("user_id") and session.get("role"):
-        return redirect(get_dashboard_url_for_role(session["role"]))
-    return redirect(url_for("main.login"))
+        dashboard_url = get_dashboard_url_for_role(session["role"])
+    return render_template("landing.html", dashboard_url=dashboard_url)
 
 
 @main_bp.route("/login", methods=["GET", "POST"])
 def login():
-    """Render Login page and authenticate demonstration user against MongoDB."""
+    """Render Login page and authenticate user against MongoDB."""
     if session.get("user_id") and session.get("role"):
         return redirect(get_dashboard_url_for_role(session["role"]))
 
@@ -74,7 +75,7 @@ def register():
         result = auth_service.register_student(request.form)
         if result["success"]:
             flash(
-                "Registration successful! Your Student account has been created. You may now sign in.",
+                "Registration complete. Your Student account has been created — sign in below.",
                 "success",
             )
             return redirect(url_for("main.login"))
@@ -85,10 +86,22 @@ def register():
     return render_template("auth/register.html", form_values=form_values)
 
 
-@main_bp.route("/forgot-password")
+@main_bp.route("/forgot-password", methods=["GET", "POST"])
 def forgot_password():
-    """Explain local password recovery status honestly."""
-    return render_template("auth/forgot_password.html")
+    """Render password recovery notice (email recovery unavailable in local setup)."""
+    email_value = ""
+    submitted = False
+    if request.method == "POST":
+        email_value = request.form.get("email", "").strip()
+        if not email_value or "@" not in email_value:
+            flash("Enter a valid university email address.", "danger")
+        else:
+            submitted = True
+    return render_template(
+        "auth/forgot_password.html",
+        email_value=email_value,
+        submitted=submitted,
+    )
 
 
 @main_bp.route("/logout", methods=["GET", "POST"])
