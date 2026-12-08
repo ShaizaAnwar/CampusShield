@@ -1,6 +1,7 @@
 <div id="assignComplaintModal" data-modal class="hidden fixed inset-0 z-50 items-center justify-center bg-navy/50 p-4">
     <div class="w-full max-w-md rounded-xl border bg-card p-6 text-card-foreground shadow-raised">
         <form method="POST" id="assignComplaintForm" action="#">
+        {{ csrf_input() }}
             <input type="hidden" name="return_to" value="{{ assign_return_to or 'assignments' }}">
             <div class="flex items-start justify-between gap-3">
                 <div>

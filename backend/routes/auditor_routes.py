@@ -15,7 +15,7 @@ AUDIT_CATEGORIES = ["Login", "User Management", "Complaint Workflow"]
 @auditor_bp.route("")
 @auditor_bp.route("/")
 @auditor_bp.route("/dashboard")
-@role_required("Auditor")
+@role_required("Auditor", "audit:view_logs")
 def dashboard():
     """Render read-only Auditor Dashboard with live MongoDB activity stats and chart."""
     user = get_current_user()
@@ -36,7 +36,7 @@ def dashboard():
 
 @auditor_bp.route("/logs")
 @auditor_bp.route("/audit-logs")
-@role_required("Auditor")
+@role_required("Auditor", "audit:view_logs")
 def audit_logs():
     """Render full searchable, filterable, paginated Audit Logs view."""
     user = get_current_user()

@@ -24,9 +24,12 @@
                     <a href="{{ dashboard_url or url_for('main.login') }}" class="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">
                         <i data-lucide="arrow-left" class="size-4"></i> Return to my dashboard
                     </a>
-                    <a href="{{ url_for('main.logout') }}" class="inline-flex h-9 items-center justify-center rounded-md border border-input bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-accent">
-                        Sign in as another user
-                    </a>
+                    <form method="POST" action="{{ url_for('main.logout') }}">
+                        {{ csrf_input() }}
+                        <button type="submit" class="inline-flex h-9 items-center justify-center rounded-md border border-input bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-accent">
+                            Sign in as another user
+                        </button>
+                    </form>
                 </div>
             </div>
         </main>

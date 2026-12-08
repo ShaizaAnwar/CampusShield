@@ -92,9 +92,15 @@
                     <i data-lucide="user-circle" class="size-4"></i> My profile
                 </a>
                 {% endif %}
-                <a href="{{ url_for('main.logout') }}" class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-danger hover:bg-accent">
-                    <i data-lucide="log-out" class="size-4"></i> Sign out
+                <a href="{{ url_for('main.account_security') }}" class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent">
+                    <i data-lucide="shield-check" class="size-4"></i> Security &amp; MFA
                 </a>
+                <form method="POST" action="{{ url_for('main.logout') }}">
+                    {{ csrf_input() }}
+                    <button type="submit" class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-danger hover:bg-accent">
+                        <i data-lucide="log-out" class="size-4"></i> Sign out
+                    </button>
+                </form>
             </div>
         </div>
         {% endif %}

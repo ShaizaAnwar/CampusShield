@@ -13,6 +13,31 @@
         return node;
     }
 
+    function safeColor(value) {
+        const v = String(value || "");
+        return /^(#[0-9a-fA-F]{3,8}|var\(--[A-Za-z0-9_-]+\)|[A-Za-z]+)$/.test(v)
+            ? v
+            : "var(--primary)";
+    }
+
+    function textSpan(text, className) {
+        const span = document.createElement("span");
+        if (className) span.className = className;
+        span.textContent = String(text);
+        return span;
+    }
+
+    function colorDot(color) {
+        const dot = document.createElement("span");
+        dot.className = "size-2 shrink-0 rounded-full";
+        dot.style.backgroundColor = safeColor(color);
+        return dot;
+    }
+
+    function clearNode(node) {
+        while (node.firstChild) node.removeChild(node.firstChild);
+    }
+
     function ensureTooltip(container) {
         let tip = container.querySelector(".cs-chart-tooltip");
         if (!tip) {
@@ -25,8 +50,9 @@
         return tip;
     }
 
-    function showTooltip(tip, container, evt, html) {
-        tip.innerHTML = html;
+    function showTooltip(tip, container, evt, build) {
+        clearNode(tip);
+        build(tip);
         tip.classList.remove("hidden");
         const rect = container.getBoundingClientRect();
         const x = evt.clientX - rect.left + 12;
@@ -45,7 +71,7 @@
         const totalLabel = host.getAttribute("data-total-label") || "total";
         const total = raw.reduce((s, d) => s + Number(d.value || 0), 0);
 
-        host.innerHTML = "";
+        clearNode(host);
         const wrap = document.createElement("div");
         wrap.className = "grid items-center gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]";
 
@@ -93,12 +119,16 @@
                 });
                 seg.addEventListener("mousemove", (evt) => {
                     const pct = Math.round((Number(d.value) / total) * 100);
-                    showTooltip(
-                        tip,
-                        chartBox,
-                        evt,
-                        `<p class="flex items-center gap-2"><span class="size-2 rounded-full" style="background:${d.color}"></span><span class="text-muted-foreground">${d.name}</span><span class="ml-3 font-semibold tabular-nums">${d.value} (${pct}%)</span></p>`
-                    );
+                    showTooltip(tip, chartBox, evt, (node) => {
+                        const row = document.createElement("p");
+                        row.className = "flex items-center gap-2";
+                        row.appendChild(colorDot(d.color));
+                        row.appendChild(textSpan(d.name, "text-muted-foreground"));
+                        row.appendChild(
+                            textSpan(`${d.value} (${pct}%)`, "ml-3 font-semibold tabular-nums")
+                        );
+                        node.appendChild(row);
+                    });
                 });
                 seg.addEventListener("mouseleave", () => hideTooltip(tip));
                 svg.appendChild(seg);
@@ -111,7 +141,10 @@
         const center = document.createElement("div");
         center.className =
             "pointer-events-none absolute inset-0 flex flex-col items-center justify-center";
-        center.innerHTML = `<span class="font-display text-2xl font-bold text-heading tabular-nums">${total}</span><span class="text-xs text-muted-foreground">${totalLabel}</span>`;
+        center.appendChild(
+            textSpan(total, "font-display text-2xl font-bold text-heading tabular-nums")
+        );
+        center.appendChild(textSpan(totalLabel, "text-xs text-muted-foreground"));
         chartBox.appendChild(center);
 
         const legend = document.createElement("ul");
@@ -121,12 +154,19 @@
             const pct = total ? Math.round((val / total) * 100) : 0;
             const li = document.createElement("li");
             li.className = "flex items-center gap-2.5";
-            li.innerHTML = `
-                <span class="size-2.5 shrink-0 rounded-full" style="background-color:${d.color}"></span>
-                <span class="min-w-0 flex-1 truncate text-muted-foreground">${d.name}</span>
-                <span class="font-semibold tabular-nums text-foreground">${val}</span>
-                <span class="w-10 text-right text-xs text-muted-foreground tabular-nums">${pct}%</span>
-            `;
+            const swatch = document.createElement("span");
+            swatch.className = "size-2.5 shrink-0 rounded-full";
+            swatch.style.backgroundColor = safeColor(d.color);
+            li.appendChild(swatch);
+            li.appendChild(
+                textSpan(d.name, "min-w-0 flex-1 truncate text-muted-foreground")
+            );
+            li.appendChild(
+                textSpan(val, "font-semibold tabular-nums text-foreground")
+            );
+            li.appendChild(
+                textSpan(pct + "%", "w-10 text-right text-xs text-muted-foreground tabular-nums")
+            );
             legend.appendChild(li);
         });
 
@@ -137,7 +177,7 @@
 
     function renderBar(host) {
         const raw = JSON.parse(host.getAttribute("data-cs-bar") || "[]");
-        host.innerHTML = "";
+        clearNode(host);
         host.className = "relative h-60 w-full";
         const tip = ensureTooltip(host);
 
@@ -202,12 +242,20 @@
                     class: "transition-opacity duration-150 hover:opacity-85 cursor-pointer",
                 });
                 rect.addEventListener("mousemove", (evt) => {
-                    showTooltip(
-                        tip,
-                        host,
-                        evt,
-                        `<p class="mb-0.5 font-semibold">${d.name}</p><p class="flex items-center gap-2"><span class="size-2 rounded-full" style="background:${d.color}"></span><span class="text-muted-foreground">Count</span><span class="ml-3 font-semibold tabular-nums">${val}</span></p>`
-                    );
+                    showTooltip(tip, host, evt, (node) => {
+                        const title = document.createElement("p");
+                        title.className = "mb-0.5 font-semibold";
+                        title.textContent = String(d.name);
+                        node.appendChild(title);
+                        const row = document.createElement("p");
+                        row.className = "flex items-center gap-2";
+                        row.appendChild(colorDot(d.color));
+                        row.appendChild(textSpan("Count", "text-muted-foreground"));
+                        row.appendChild(
+                            textSpan(val, "ml-3 font-semibold tabular-nums")
+                        );
+                        node.appendChild(row);
+                    });
                 });
                 rect.addEventListener("mouseleave", () => hideTooltip(tip));
                 svg.appendChild(rect);
@@ -234,14 +282,18 @@
     function renderLine(host) {
         const raw = JSON.parse(host.getAttribute("data-cs-line") || "[]");
         const series = JSON.parse(host.getAttribute("data-cs-series") || "[]");
-        host.innerHTML = "";
+        clearNode(host);
 
         const legend = document.createElement("ul");
         legend.className = "mb-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground";
         series.forEach((s) => {
             const li = document.createElement("li");
             li.className = "flex items-center gap-2";
-            li.innerHTML = `<span class="h-0.5 w-4 rounded-full" style="background-color:${s.color}"></span>${s.label}`;
+            const swatch = document.createElement("span");
+            swatch.className = "h-0.5 w-4 rounded-full";
+            swatch.style.backgroundColor = safeColor(s.color);
+            li.appendChild(swatch);
+            li.appendChild(document.createTextNode(String(s.label)));
             legend.appendChild(li);
         });
         host.appendChild(legend);
@@ -342,18 +394,22 @@
                 class: "cursor-pointer",
             });
             hoverBand.addEventListener("mousemove", (evt) => {
-                const rows = series
-                    .map(
-                        (s) =>
-                            `<p class="flex items-center gap-2"><span class="size-2 rounded-full" style="background:${s.color}"></span><span class="text-muted-foreground">${s.label}</span><span class="ml-auto pl-3 font-semibold tabular-nums">${pt[s.key] || 0}</span></p>`
-                    )
-                    .join("");
-                showTooltip(
-                    tip,
-                    wrap,
-                    evt,
-                    `<p class="mb-1 font-semibold">${pt.day}</p>${rows}`
-                );
+                showTooltip(tip, wrap, evt, (node) => {
+                    const title = document.createElement("p");
+                    title.className = "mb-1 font-semibold";
+                    title.textContent = String(pt.day || "");
+                    node.appendChild(title);
+                    series.forEach((s) => {
+                        const row = document.createElement("p");
+                        row.className = "flex items-center gap-2";
+                        row.appendChild(colorDot(s.color));
+                        row.appendChild(textSpan(s.label, "text-muted-foreground"));
+                        row.appendChild(
+                            textSpan(pt[s.key] || 0, "ml-auto pl-3 font-semibold tabular-nums")
+                        );
+                        node.appendChild(row);
+                    });
+                });
             });
             hoverBand.addEventListener("mouseleave", () => hideTooltip(tip));
             svg.appendChild(hoverBand);

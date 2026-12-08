@@ -49,7 +49,7 @@ class DatabaseConnection:
             ) from exc
 
     def _ensure_indexes(self) -> None:
-        """Create indexes on users, complaints, and audit_logs collections."""
+        """Create indexes on users, complaints, audit_logs, and password_resets collections."""
         if self._db is None:
             return
 
@@ -80,6 +80,17 @@ class DatabaseConnection:
         audit_logs.create_index([("timestamp", DESCENDING)], name="idx_audit_timestamp")
         audit_logs.create_index([("action", ASCENDING)], name="idx_audit_action")
         audit_logs.create_index([("user_id", ASCENDING)], name="idx_audit_user_id")
+
+        password_resets = self._db["password_resets"]
+        password_resets.create_index(
+            [("token_hash", ASCENDING)], unique=True, name="idx_resets_token_hash_unique"
+        )
+        password_resets.create_index([("user_id", ASCENDING)], name="idx_resets_user_id")
+        password_resets.create_index(
+            [("expires_at_dt", ASCENDING)],
+            expireAfterSeconds=0,
+            name="idx_resets_ttl",
+        )
 
     def get_database(self):
         """Return the connected database instance, connecting lazily if needed."""

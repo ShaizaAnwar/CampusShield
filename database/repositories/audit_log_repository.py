@@ -6,13 +6,28 @@ from typing import Dict, List, Tuple
 
 from pymongo import DESCENDING
 
+from backend.utils.validation import clean_search, safe_query_text
 from database.connection import db_manager
 
-LOGIN_ACTIONS = ["User Logged In", "User Logged Out"]
+LOGIN_ACTIONS = [
+    "User Logged In",
+    "User Logged Out",
+    "Login Failed",
+    "Account Temporarily Locked",
+    "MFA Verified",
+    "MFA Failed",
+    "MFA Recovery Code Used",
+    "Rate Limit Triggered",
+]
 USER_MGMT_ACTIONS = [
     "Student Registered",
     "Profile Updated",
     "Password Updated",
+    "Password Reset Requested",
+    "Password Reset Completed",
+    "MFA Enabled",
+    "MFA Disabled",
+    "Recovery Codes Regenerated",
     "Account Activated",
     "Account Deactivated",
     "User Role Changed",
@@ -75,16 +90,22 @@ class AuditLogRepository:
     ) -> Tuple[List[dict], int]:
         """Return paginated application activity records."""
         query: Dict = {}
-        if action:
-            query["action"] = action
-        elif category and category in CATEGORY_MAP:
-            query["action"] = {"$in": CATEGORY_MAP[category]}
-        if user_role:
-            query["user_role"] = user_role
-        if date_prefix:
-            query["timestamp"] = {"$regex": f"^{re.escape(date_prefix.strip())}"}
-        if search:
-            pattern = re.compile(re.escape(search.strip()), re.IGNORECASE)
+        action_value = clean_search(action, 80)
+        category_value = clean_search(category, 40)
+        role_value = clean_search(user_role, 80)
+        search_value = clean_search(search)
+        date_value = safe_query_text(date_prefix, 10)
+
+        if action_value:
+            query["action"] = action_value
+        elif category_value and category_value in CATEGORY_MAP:
+            query["action"] = {"$in": CATEGORY_MAP[category_value]}
+        if role_value:
+            query["user_role"] = role_value
+        if date_value:
+            query["timestamp"] = {"$regex": f"^{re.escape(date_value)}"}
+        if search_value:
+            pattern = {"$regex": re.escape(search_value), "$options": "i"}
             query["$or"] = [
                 {"user_name": pattern},
                 {"action": pattern},
@@ -93,6 +114,11 @@ class AuditLogRepository:
             ]
 
         col = self._col()
+        try:
+            page = max(1, int(page))
+            per_page = min(max(1, int(per_page)), 100)
+        except (TypeError, ValueError):
+            page, per_page = 1, 12
         total = col.count_documents(query)
         skip = max(0, (page - 1) * per_page)
         cursor = col.find(query).sort("timestamp", DESCENDING).skip(skip).limit(per_page)

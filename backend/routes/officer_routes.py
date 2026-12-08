@@ -13,7 +13,7 @@ case_service = CaseService()
 @officer_bp.route("")
 @officer_bp.route("/")
 @officer_bp.route("/dashboard")
-@role_required("Case Officer")
+@role_required("Case Officer", "cases:view_assigned")
 def dashboard():
     """Render Case Officer Dashboard with live assigned case stats and charts."""
     user = get_current_user()
@@ -32,7 +32,7 @@ def dashboard():
 
 
 @officer_bp.route("/cases")
-@role_required("Case Officer")
+@role_required("Case Officer", "cases:view_assigned")
 def assigned_complaints():
     """Render paginated list of complaints assigned strictly to this Case Officer."""
     user = get_current_user()
@@ -72,7 +72,7 @@ def assigned_complaints():
 
 
 @officer_bp.route("/cases/<reference_number>", methods=["GET", "POST"])
-@role_required("Case Officer")
+@role_required("Case Officer", "cases:view_assigned")
 def case_details(reference_number: str):
     """Review assigned case details and save investigation updates to MongoDB."""
     user = get_current_user()

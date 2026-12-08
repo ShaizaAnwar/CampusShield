@@ -6,6 +6,7 @@
 
 {% block auth_content %}
 <form method="POST" action="{{ url_for('main.login') }}" data-validate novalidate class="space-y-5">
+{{ csrf_input() }}
     <div class="space-y-1.5">
         <label for="loginEmail" class="block text-sm font-medium text-foreground">
             University email<span class="ml-0.5 text-danger">*</span>

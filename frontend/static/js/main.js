@@ -6,6 +6,67 @@
 
 (function () {
     const THEME_KEY = "campusshield-theme";
+    const CSRF_META = document.querySelector('meta[name="csrf-token"]');
+    const CSRF_TOKEN = CSRF_META ? CSRF_META.getAttribute("content") || "" : "";
+    const SAFE_METHODS = ["GET", "HEAD", "OPTIONS", "TRACE"];
+
+    function isUnsafeMethod(method) {
+        return !SAFE_METHODS.includes(String(method || "GET").toUpperCase());
+    }
+
+    function ensureCsrfFields() {
+        if (!CSRF_TOKEN) return;
+        document.querySelectorAll("form").forEach((form) => {
+            const method = (form.getAttribute("method") || "GET").toUpperCase();
+            if (method !== "POST") return;
+            if (form.querySelector('input[name="csrf_token"]')) return;
+            const input = document.createElement("input");
+            input.type = "hidden";
+            input.name = "csrf_token";
+            input.value = CSRF_TOKEN;
+            form.appendChild(input);
+        });
+    }
+
+    // Attach the CSRF token to fetch() requests that change state.
+    if (CSRF_TOKEN && typeof window.fetch === "function") {
+        const originalFetch = window.fetch.bind(window);
+        window.fetch = function (input, init) {
+            const options = init || {};
+            const method = options.method || (input && input.method) || "GET";
+            if (isUnsafeMethod(method)) {
+                if (typeof Request !== "undefined" && input instanceof Request) {
+                    const headers = new Headers(input.headers);
+                    headers.set("X-CSRFToken", CSRF_TOKEN);
+                    input = new Request(input, { headers });
+                } else {
+                    options.headers = new Headers(options.headers || {});
+                    options.headers.set("X-CSRFToken", CSRF_TOKEN);
+                }
+            }
+            return originalFetch(input, options);
+        };
+    }
+
+    // Attach the CSRF token to XMLHttpRequest calls that change state.
+    if (CSRF_TOKEN && typeof XMLHttpRequest !== "undefined") {
+        const originalOpen = XMLHttpRequest.prototype.open;
+        const originalSend = XMLHttpRequest.prototype.send;
+        XMLHttpRequest.prototype.open = function (method, url) {
+            this.__csrfUnsafe = isUnsafeMethod(method);
+            return originalOpen.apply(this, arguments);
+        };
+        XMLHttpRequest.prototype.send = function () {
+            if (this.__csrfUnsafe) {
+                try {
+                    this.setRequestHeader("X-CSRFToken", CSRF_TOKEN);
+                } catch (e) {
+                    /* header can only be set before send; ignore safely */
+                }
+            }
+            return originalSend.apply(this, arguments);
+        };
+    }
 
     function applyTheme(choice, animate) {
         const root = document.documentElement;
@@ -23,6 +84,8 @@
     }
 
     document.addEventListener("DOMContentLoaded", () => {
+        ensureCsrfFields();
+
         if (window.lucide && typeof window.lucide.createIcons === "function") {
             window.lucide.createIcons();
         }
@@ -220,7 +283,7 @@
                 const val = pwInput.value;
                 meterWrap.classList.toggle("hidden", !val);
                 let score = 0;
-                if (val.length >= 8) score++;
+                if (val.length >= 12) score++;
                 if (/[A-Z]/.test(val) && /[a-z]/.test(val)) score++;
                 if (/\d/.test(val)) score++;
                 if (/[^A-Za-z0-9]/.test(val)) score++;

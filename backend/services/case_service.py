@@ -5,6 +5,8 @@ from typing import Dict, List, Optional, Tuple
 from backend.case_management.investigator import validate_case_update
 from backend.services.audit_service import AuditService
 from database.repositories.complaint_repository import ComplaintRepository
+from security.authorization import AuthorizationGuard
+from security.events import security_logger
 
 
 def _mask_anonymous_reporter(complaint: dict) -> dict:
@@ -61,7 +63,9 @@ class CaseService:
     ) -> Optional[dict]:
         """Return a complaint only if it is assigned to the requesting Case Officer."""
         complaint = self.repository.find_by_reference_number(reference_number)
-        if not complaint or complaint.get("assigned_officer_id") != officer_id:
+        if not complaint or not AuthorizationGuard.verify_officer_assignment(
+            officer_id, complaint
+        ):
             return None
         return _mask_anonymous_reporter(complaint)
 
@@ -69,6 +73,14 @@ class CaseService:
         self, reference_number: str, officer_user: dict, form_data: dict
     ) -> Dict:
         """Validate and persist Case Officer status, notes, and student-visible updates."""
+        if not AuthorizationGuard.check_permission(
+            officer_user.get("role", ""), "cases:investigate"
+        ):
+            return {
+                "success": False,
+                "errors": ["Your role is not permitted to update investigation records."],
+            }
+
         case = self.get_case_for_officer(reference_number, officer_user["id"])
         if not case:
             return {
@@ -78,6 +90,14 @@ class CaseService:
 
         is_valid, errors = validate_case_update(form_data)
         if not is_valid:
+            security_logger.log(
+                "INPUT_REJECTED",
+                severity="WARNING",
+                component="security.case_update",
+                summary=f"Case update rejected with {len(errors)} validation error(s).",
+                actor_reference=str(officer_user.get("id", "")),
+                outcome="rejected",
+            )
             return {"success": False, "errors": errors}
 
         updated = self.repository.update_case(

@@ -6,6 +6,8 @@ from backend.complaints.workflow import validate_complaint_submission
 from backend.services.audit_service import AuditService
 from database.models.complaint_model import build_complaint_document
 from database.repositories.complaint_repository import ComplaintRepository
+from security.authorization import AuthorizationGuard
+from security.events import security_logger
 
 
 class ComplaintService:
@@ -47,7 +49,9 @@ class ComplaintService:
     ) -> Optional[dict]:
         """Return a complaint only if it belongs to the requesting student."""
         complaint = self.repository.find_by_reference_number(reference_number)
-        if not complaint or complaint.get("student_id") != student_user_id:
+        if not complaint or not AuthorizationGuard.verify_student_ownership(
+            student_user_id, complaint
+        ):
             return None
         sanitized = dict(complaint)
         sanitized.pop("internal_notes", None)
@@ -57,6 +61,14 @@ class ComplaintService:
         """Validate and persist a new complaint in MongoDB."""
         is_valid, errors = validate_complaint_submission(form_data)
         if not is_valid:
+            security_logger.log(
+                "INPUT_REJECTED",
+                severity="WARNING",
+                component="security.complaint",
+                summary=f"Complaint submission rejected with {len(errors)} validation error(s).",
+                actor_reference=str(student_user.get("id", "")),
+                outcome="rejected",
+            )
             return {"success": False, "errors": errors}
 
         ref_number = self.repository.generate_reference_number()

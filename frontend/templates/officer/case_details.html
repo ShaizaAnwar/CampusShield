@@ -47,6 +47,7 @@
             </header>
             <div class="p-5">
                 <form id="officerCaseForm" method="POST" action="{{ url_for('officer.case_details', reference_number=case.reference_number) }}" data-validate novalidate class="space-y-5">
+                {{ csrf_input() }}
                     <div class="grid gap-5 sm:grid-cols-2">
                         <div class="space-y-1.5">
                             <label for="caseStatusSelect" class="block text-sm font-medium text-foreground">Status</label>

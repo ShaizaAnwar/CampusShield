@@ -1,0 +1,79 @@
+{% extends 'auth/auth_base.html' %}
+
+{% block title %}Two-factor verification{% endblock %}
+{% block auth_heading %}Verify your identity{% endblock %}
+{% block auth_subtitle %}Enter the 6-digit code from your authenticator app or use a single-use recovery code.{% endblock %}
+
+{% block auth_content %}
+<div class="space-y-5">
+    <div class="grid grid-cols-2 gap-2 rounded-lg border bg-muted/40 p-1 text-xs font-medium">
+        <button type="button" id="tabTotpBtn" class="rounded-md px-3 py-2 transition-colors {{ 'bg-card text-foreground shadow-sm' if active_mode != 'recovery' else 'text-muted-foreground hover:text-foreground' }}">
+            Authenticator code
+        </button>
+        <button type="button" id="tabRecoveryBtn" class="rounded-md px-3 py-2 transition-colors {{ 'bg-card text-foreground shadow-sm' if active_mode == 'recovery' else 'text-muted-foreground hover:text-foreground' }}">
+            Recovery code
+        </button>
+    </div>
+
+    <form id="mfaTotpForm" method="POST" action="{{ url_for('main.mfa_verify') }}" class="space-y-4 {{ 'hidden' if active_mode == 'recovery' else '' }}">
+    {{ csrf_input() }}
+        <input type="hidden" name="mode" value="totp">
+        <div class="space-y-1.5">
+            <label for="mfaCodeInput" class="block text-sm font-medium text-foreground">6-digit authenticator code</label>
+            <input id="mfaCodeInput" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="000000" required class="flex h-11 w-full rounded-md border border-input bg-card px-3 text-center font-mono text-lg tracking-[0.35em] text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+            <p class="text-xs text-muted-foreground">Codes refresh every 30 seconds and cannot be reused.</p>
+        </div>
+        <button type="submit" class="inline-flex h-11 w-full items-center justify-center rounded-md bg-primary px-6 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">
+            Verify and continue
+        </button>
+    </form>
+
+    <form id="mfaRecoveryForm" method="POST" action="{{ url_for('main.mfa_verify') }}" class="space-y-4 {{ '' if active_mode == 'recovery' else 'hidden' }}">
+    {{ csrf_input() }}
+        <input type="hidden" name="mode" value="recovery">
+        <div class="space-y-1.5">
+            <label for="mfaRecoveryInput" class="block text-sm font-medium text-foreground">Single-use recovery code</label>
+            <input id="mfaRecoveryInput" name="code" type="text" autocomplete="off" maxlength="20" placeholder="XXXX-XXXX" required class="flex h-11 w-full rounded-md border border-input bg-card px-3 text-center font-mono text-base uppercase tracking-widest text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+            <p class="text-xs text-muted-foreground">Each recovery code works once. Regenerate codes afterwards from Security Settings.</p>
+        </div>
+        <button type="submit" class="inline-flex h-11 w-full items-center justify-center rounded-md bg-primary px-6 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">
+            Sign in with recovery code
+        </button>
+    </form>
+
+    <form method="POST" action="{{ url_for('main.mfa_verify') }}" class="pt-1 text-center">
+    {{ csrf_input() }}
+        <input type="hidden" name="form_action" value="cancel">
+        <button type="submit" class="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground">
+            <i data-lucide="arrow-left" class="size-4"></i> Cancel and sign in with a different account
+        </button>
+    </form>
+</div>
+
+<script nonce="{{ csp_nonce }}">
+document.addEventListener("DOMContentLoaded", function () {
+    const tabTotp = document.getElementById("tabTotpBtn");
+    const tabRec = document.getElementById("tabRecoveryBtn");
+    const formTotp = document.getElementById("mfaTotpForm");
+    const formRec = document.getElementById("mfaRecoveryForm");
+    if (!tabTotp || !tabRec || !formTotp || !formRec) return;
+
+    function setMode(mode) {
+        const isRec = mode === "recovery";
+        formTotp.classList.toggle("hidden", isRec);
+        formRec.classList.toggle("hidden", !isRec);
+        tabTotp.classList.toggle("bg-card", !isRec);
+        tabTotp.classList.toggle("text-foreground", !isRec);
+        tabTotp.classList.toggle("shadow-sm", !isRec);
+        tabTotp.classList.toggle("text-muted-foreground", isRec);
+        tabRec.classList.toggle("bg-card", isRec);
+        tabRec.classList.toggle("text-foreground", isRec);
+        tabRec.classList.toggle("shadow-sm", isRec);
+        tabRec.classList.toggle("text-muted-foreground", !isRec);
+    }
+
+    tabTotp.addEventListener("click", () => setMode("totp"));
+    tabRec.addEventListener("click", () => setMode("recovery"));
+});
+</script>
+{% endblock %}

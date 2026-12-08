@@ -6,15 +6,23 @@ from typing import Dict, List, Optional, Tuple
 
 from pymongo import DESCENDING
 
+from backend.utils.validation import clean_reference, clean_search, safe_query_text
 from database.connection import db_manager
 from database.models.user_model import utc_now_iso
+from security.field_crypto import SECURITY_STATUS_FIELD, complaint_crypto
 
 
 def _serialize_complaint(doc: Optional[dict]) -> Optional[dict]:
-    """Convert MongoDB complaint document into a template-friendly dictionary."""
+    """Decrypt a MongoDB complaint document into a template-friendly dictionary.
+
+    Confidential free-text fields are decrypted and integrity-checked at this
+    persistence boundary. Legacy plaintext records pass through unchanged.
+    """
     if not doc:
         return None
-    item = dict(doc)
+    plaintext, _integrity_ok = complaint_crypto.decrypt_document(doc)
+    item = dict(plaintext)
+    item.pop(SECURITY_STATUS_FIELD, None)
     item["id"] = str(item.pop("_id"))
     item.setdefault("student_updates", [])
     item.setdefault("internal_notes", [])
@@ -56,22 +64,39 @@ class ComplaintRepository:
         return f"{prefix}{next_num:04d}"
 
     def create(self, complaint_doc: dict) -> dict:
-        """Insert a new complaint into MongoDB and return the serialized record."""
-        result = self._col().insert_one(complaint_doc)
+        """Encrypt/sign a new complaint, insert it, and return decrypted record."""
+        secured_doc = complaint_crypto.prepare_for_storage(complaint_doc)
+        result = self._col().insert_one(secured_doc)
         created = self._col().find_one({"_id": result.inserted_id})
         return _serialize_complaint(created)
 
+    def _refresh_integrity(self, reference_number: str) -> None:
+        """Re-sign the stored document after a write so integrity stays valid."""
+        stored = self._col().find_one({"reference_number": reference_number})
+        if not stored:
+            return
+        self._col().update_one(
+            {"_id": stored["_id"]},
+            {"$set": {"_integrity": complaint_crypto.integrity_for_stored(stored)}},
+        )
+
     def find_by_reference_number(self, reference_number: str) -> Optional[dict]:
         """Find a complaint by its unique reference number."""
-        if not reference_number:
+        reference = clean_reference(reference_number)
+        if not reference:
             return None
-        doc = self._col().find_one({"reference_number": reference_number.strip().upper()})
+        doc = self._col().find_one({"reference_number": reference})
         return _serialize_complaint(doc)
 
     def _query_paginated(
         self, query: Dict, page: int = 1, per_page: int = 10
     ) -> Tuple[List[dict], int]:
         col = self._col()
+        try:
+            page = max(1, int(page))
+            per_page = min(max(1, int(per_page)), 100)
+        except (TypeError, ValueError):
+            page, per_page = 1, 10
         total = col.count_documents(query)
         skip = max(0, (page - 1) * per_page)
         cursor = col.find(query).sort("created_at", DESCENDING).skip(skip).limit(per_page)
@@ -87,13 +112,19 @@ class ComplaintRepository:
         per_page: int = 10,
     ) -> Tuple[List[dict], int]:
         """Return paginated complaints belonging to a single student."""
-        query: Dict = {"student_id": student_user_id}
-        if status:
-            query["status"] = status
-        if category:
-            query["category"] = category
-        if search:
-            pattern = re.compile(re.escape(search.strip()), re.IGNORECASE)
+        student_key = safe_query_text(student_user_id, 64)
+        if not student_key:
+            return [], 0
+        query: Dict = {"student_id": student_key}
+        status_value = clean_search(status, 80)
+        if status_value:
+            query["status"] = status_value
+        category_value = clean_search(category, 80)
+        if category_value:
+            query["category"] = category_value
+        search_value = clean_search(search)
+        if search_value:
+            pattern = {"$regex": re.escape(search_value), "$options": "i"}
             query["$or"] = [
                 {"reference_number": pattern},
                 {"subject": pattern},
@@ -111,13 +142,19 @@ class ComplaintRepository:
         per_page: int = 10,
     ) -> Tuple[List[dict], int]:
         """Return paginated complaints assigned to a specific Case Officer."""
-        query: Dict = {"assigned_officer_id": officer_id}
-        if status:
-            query["status"] = status
-        if priority:
-            query["priority"] = priority
-        if search:
-            pattern = re.compile(re.escape(search.strip()), re.IGNORECASE)
+        officer_key = safe_query_text(officer_id, 64)
+        if not officer_key:
+            return [], 0
+        query: Dict = {"assigned_officer_id": officer_key}
+        status_value = clean_search(status, 80)
+        if status_value:
+            query["status"] = status_value
+        priority_value = clean_search(priority, 40)
+        if priority_value:
+            query["priority"] = priority_value
+        search_value = clean_search(search)
+        if search_value:
+            pattern = {"$regex": re.escape(search_value), "$options": "i"}
             query["$or"] = [
                 {"reference_number": pattern},
                 {"subject": pattern},
@@ -135,14 +172,16 @@ class ComplaintRepository:
     ) -> Tuple[List[dict], int]:
         """Return paginated complaints for Administrator assignment management."""
         query: Dict = {}
-        if status:
-            query["status"] = status
+        status_value = clean_search(status, 80)
+        if status_value:
+            query["status"] = status_value
         if assignment_state == "unassigned":
             query["assigned_officer_id"] = None
         elif assignment_state == "assigned":
             query["assigned_officer_id"] = {"$ne": None}
-        if search:
-            pattern = re.compile(re.escape(search.strip()), re.IGNORECASE)
+        search_value = clean_search(search)
+        if search_value:
+            pattern = {"$regex": re.escape(search_value), "$options": "i"}
             query["$or"] = [
                 {"reference_number": pattern},
                 {"subject": pattern},
@@ -282,7 +321,11 @@ class ComplaintRepository:
     ) -> bool:
         """Assign or reassign a complaint to a Case Officer."""
         now = utc_now_iso()
-        existing = self.find_by_reference_number(reference_number)
+        reference = clean_reference(reference_number)
+        officer_key = safe_query_text(officer_id, 64)
+        if not reference or not officer_key:
+            return False
+        existing = self.find_by_reference_number(reference)
         if not existing:
             return False
 
@@ -292,7 +335,7 @@ class ComplaintRepository:
             else existing["status"]
         )
         set_fields = {
-            "assigned_officer_id": officer_id,
+            "assigned_officer_id": officer_key,
             "assigned_officer_name": officer_name,
             "assigned_at": now,
             "status": new_status,
@@ -313,9 +356,12 @@ class ComplaintRepository:
             "status": new_status,
             "message": f"Your complaint has been assigned to Case Officer {officer_name}.",
         }
+        student_update = complaint_crypto.encrypt_list_entry(
+            {"reference_number": reference}, "student_updates", student_update
+        )
 
         result = self._col().update_one(
-            {"reference_number": reference_number.strip().upper()},
+            {"reference_number": reference},
             {
                 "$set": set_fields,
                 "$push": {
@@ -324,6 +370,8 @@ class ComplaintRepository:
                 },
             },
         )
+        if result.matched_count > 0:
+            self._refresh_integrity(reference)
         return result.matched_count > 0
 
     def update_case(
@@ -339,13 +387,20 @@ class ComplaintRepository:
     ) -> bool:
         """Persist investigation notes, student updates, status, priority, and decision."""
         now = utc_now_iso()
+        reference = clean_reference(reference_number)
+        officer_key = safe_query_text(officer_id, 64)
+        if not reference or not officer_key:
+            return False
         set_fields = {
             "status": new_status,
             "priority": priority,
             "updated_at": now,
         }
         if decision.strip():
-            set_fields["decision"] = decision.strip()
+            set_fields["decision"] = complaint_crypto.encryption.encrypt(
+                decision.strip(),
+                associated_data=f"complaint:{reference}:decision",
+            )
 
         push_fields: Dict = {
             "status_history": {
@@ -357,26 +412,36 @@ class ComplaintRepository:
         }
 
         if internal_note.strip():
-            push_fields["internal_notes"] = {
-                "timestamp": now,
-                "author_id": officer_id,
-                "author_name": officer_name,
-                "note": internal_note.strip(),
-            }
+            push_fields["internal_notes"] = complaint_crypto.encrypt_list_entry(
+                {"reference_number": reference},
+                "internal_notes",
+                {
+                    "timestamp": now,
+                    "author_id": officer_id,
+                    "author_name": officer_name,
+                    "note": internal_note.strip(),
+                },
+            )
 
         if student_update.strip():
-            push_fields["student_updates"] = {
-                "timestamp": now,
-                "author_name": officer_name,
-                "status": new_status,
-                "message": student_update.strip(),
-            }
+            push_fields["student_updates"] = complaint_crypto.encrypt_list_entry(
+                {"reference_number": reference},
+                "student_updates",
+                {
+                    "timestamp": now,
+                    "author_name": officer_name,
+                    "status": new_status,
+                    "message": student_update.strip(),
+                },
+            )
 
         result = self._col().update_one(
             {
-                "reference_number": reference_number.strip().upper(),
-                "assigned_officer_id": officer_id,
+                "reference_number": reference,
+                "assigned_officer_id": officer_key,
             },
             {"$set": set_fields, "$push": push_fields},
         )
+        if result.matched_count > 0:
+            self._refresh_integrity(reference)
         return result.matched_count > 0

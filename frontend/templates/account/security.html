@@ -1,0 +1,175 @@
+{% extends 'base.html' %}
+
+{% block title %}Security &amp; MFA{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+    <div>
+        <h1 class="text-[1.4rem] font-bold">Account Security &amp; Multi-Factor Authentication</h1>
+        <p class="mt-0.5 text-sm text-muted-foreground">Protect your {{ current_user.role }} account with an authenticator app and recovery codes.</p>
+    </div>
+    <span class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold {{ 'border-resolved/30 bg-resolved/10 text-resolved' if current_user.mfa_enabled else 'border-pending/30 bg-pending/10 text-pending' }}">
+        <i data-lucide="{{ 'shield-check' if current_user.mfa_enabled else 'shield-alert' }}" class="size-3.5"></i>
+        MFA {{ 'Enabled' if current_user.mfa_enabled else 'Not Enabled' }}
+    </span>
+</div>
+
+<div class="grid gap-6 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
+    <!-- Left Summary Card -->
+    <section class="h-fit rounded-xl border bg-card p-6 text-card-foreground shadow-card">
+        <div class="flex items-center gap-3">
+            <span class="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+                <i data-lucide="shield" class="size-5"></i>
+            </span>
+            <div class="min-w-0">
+                <p class="truncate text-sm font-semibold">{{ current_user.full_name }}</p>
+                <p class="truncate text-xs text-muted-foreground">{{ current_user.email }}</p>
+            </div>
+        </div>
+
+        <dl class="mt-5 divide-y border-t pt-2 text-sm">
+            <div class="flex items-center justify-between py-2.5">
+                <dt class="text-muted-foreground">Portal Role</dt>
+                <dd class="font-medium">{{ current_user.role }}</dd>
+            </div>
+            <div class="flex items-center justify-between py-2.5">
+                <dt class="text-muted-foreground">Password Protection</dt>
+                <dd class="font-medium text-resolved">Argon2id</dd>
+            </div>
+            <div class="flex items-center justify-between py-2.5">
+                <dt class="text-muted-foreground">TOTP MFA</dt>
+                <dd class="font-medium">{{ 'Active' if current_user.mfa_enabled else 'Off' }}</dd>
+            </div>
+            <div class="flex items-center justify-between py-2.5">
+                <dt class="text-muted-foreground">Recovery Codes Left</dt>
+                <dd class="font-medium">{{ current_user.recovery_codes_remaining }} / 8</dd>
+            </div>
+        </dl>
+    </section>
+
+    <!-- Right Controls -->
+    <div class="space-y-6">
+        {% if new_recovery_codes %}
+        <section role="alert" class="rounded-xl border border-pending/40 bg-pending/10 p-6 text-card-foreground shadow-card">
+            <div class="flex items-start gap-3">
+                <i data-lucide="key-round" class="mt-0.5 size-5 shrink-0 text-pending"></i>
+                <div class="min-w-0 flex-1">
+                    <h2 class="text-base font-bold text-foreground">Save your single-use MFA recovery codes</h2>
+                    <p class="mt-1 text-sm text-muted-foreground">
+                        Store these codes in a password manager or printed safe place. Each code can be used once if you lose access to your authenticator app, and they will not be shown again.
+                    </p>
+                    <div class="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                        {% for code in new_recovery_codes %}
+                        <code class="rounded-md border bg-card px-3 py-2 text-center font-mono text-sm font-semibold text-foreground">{{ code }}</code>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </section>
+        {% endif %}
+
+        {% if not current_user.mfa_enabled %}
+        <section class="rounded-xl border bg-card text-card-foreground shadow-card">
+            <header class="border-b px-5 py-3.5">
+                <h2 class="text-[0.96rem] font-semibold">Set up Authenticator App (TOTP)</h2>
+            </header>
+            <div class="p-5">
+                {% if not mfa_setup %}
+                <p class="text-sm text-muted-foreground">
+                    Use Google Authenticator, Microsoft Authenticator, Authy, or 1Password to generate time-based 6-digit verification codes whenever you sign in.
+                </p>
+                <form method="POST" action="{{ url_for('main.account_security') }}" class="mt-5">
+                {{ csrf_input() }}
+                    <input type="hidden" name="form_action" value="start_mfa">
+                    <button type="submit" class="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">
+                        <i data-lucide="qr-code" class="size-4"></i> Start MFA Setup
+                    </button>
+                </form>
+                {% else %}
+                <div class="grid gap-6 md:grid-cols-[200px_minmax(0,1fr)]">
+                    <div class="flex flex-col items-center justify-center rounded-lg border bg-white p-3">
+                        <img src="{{ mfa_setup.qr_data_uri }}" alt="Scan QR code in your authenticator app" class="size-44">
+                    </div>
+                    <div class="space-y-4">
+                        <div>
+                            <p class="text-sm font-semibold text-foreground">1. Scan the QR code or enter this key manually</p>
+                            <p class="mt-1 text-xs text-muted-foreground">Open your authenticator app, choose Add Account, and scan the QR code or enter the setup key below.</p>
+                            <div class="mt-2 rounded-md border bg-muted/40 px-3 py-2 font-mono text-sm tracking-wider text-foreground break-all">
+                                {{ mfa_setup.manual_secret }}
+                            </div>
+                        </div>
+
+                        <form method="POST" action="{{ url_for('main.account_security') }}" class="space-y-3 border-t pt-4">
+                        {{ csrf_input() }}
+                            <input type="hidden" name="form_action" value="confirm_mfa">
+                            <div class="space-y-1.5">
+                                <label for="confirmOtpInput" class="block text-sm font-medium text-foreground">2. Enter the 6-digit verification code to activate</label>
+                                <input id="confirmOtpInput" name="otp_code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="000000" required class="flex h-10 w-full max-w-xs rounded-md border border-input bg-card px-3 font-mono text-base tracking-[0.25em] text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+                            </div>
+                            <button type="submit" class="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">
+                                <i data-lucide="check-circle-2" class="size-4"></i> Verify and Enable MFA
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+        {% else %}
+        <!-- Regenerate Recovery Codes -->
+        <section class="rounded-xl border bg-card text-card-foreground shadow-card">
+            <header class="border-b px-5 py-3.5">
+                <h2 class="text-[0.96rem] font-semibold">Recovery Codes</h2>
+            </header>
+            <div class="p-5">
+                <p class="text-sm text-muted-foreground">
+                    You currently have <strong>{{ current_user.recovery_codes_remaining }}</strong> unused recovery codes remaining. Generating a new set immediately invalidates any unused previous codes.
+                </p>
+                <form method="POST" action="{{ url_for('main.account_security') }}" class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
+                {{ csrf_input() }}
+                    <input type="hidden" name="form_action" value="regenerate_recovery">
+                    <div class="w-full sm:max-w-xs space-y-1.5">
+                        <label for="regenPw" class="block text-sm font-medium text-foreground">Confirm current password</label>
+                        <input id="regenPw" name="current_password" type="password" autocomplete="current-password" required class="flex h-10 w-full rounded-md border border-input bg-card px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+                    </div>
+                    <button type="submit" class="inline-flex h-10 items-center justify-center rounded-md border border-input bg-card px-4 text-sm font-medium text-foreground hover:bg-accent">
+                        Regenerate 8 codes
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- Disable MFA -->
+        <section class="rounded-xl border border-danger/30 bg-card text-card-foreground shadow-card">
+            <header class="border-b border-danger/20 px-5 py-3.5">
+                <h2 class="text-[0.96rem] font-semibold text-danger">Disable Multi-Factor Authentication</h2>
+            </header>
+            <div class="p-5">
+                <p class="text-sm text-muted-foreground">
+                    Disabling MFA removes the second-factor requirement for your account and rotates your session token. Enter your current password and either an authenticator code or an unused recovery code.
+                </p>
+                <form method="POST" action="{{ url_for('main.account_security') }}" class="mt-4 space-y-4">
+                {{ csrf_input() }}
+                    <input type="hidden" name="form_action" value="disable_mfa">
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div class="space-y-1.5">
+                            <label for="disablePw" class="block text-sm font-medium text-foreground">Current password</label>
+                            <input id="disablePw" name="current_password" type="password" autocomplete="current-password" required class="flex h-10 w-full rounded-md border border-input bg-card px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+                        </div>
+                        <div class="space-y-1.5">
+                            <label for="disableCode" class="block text-sm font-medium text-foreground">Authenticator or recovery code</label>
+                            <input id="disableCode" name="verification_code" type="text" autocomplete="one-time-code" required placeholder="6-digit OTP or XXXX-XXXX" class="flex h-10 w-full rounded-md border border-input bg-card px-3 font-mono text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+                        </div>
+                    </div>
+                    <div class="flex justify-end">
+                        <button type="submit" class="inline-flex h-9 items-center justify-center rounded-md bg-danger px-4 text-sm font-medium text-primary-foreground hover:opacity-90">
+                            Disable MFA
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

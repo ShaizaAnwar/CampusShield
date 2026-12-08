@@ -1,14 +1,26 @@
 """User account management service backed by MongoDB."""
 
-import re
 from typing import Dict, List, Tuple
 
+from backend.role_management.permissions import VALID_ROLES
 from backend.services.audit_service import AuditService
-from backend.user_management.manager import validate_status_change
+from backend.user_management.manager import ACCOUNT_STATUSES, validate_status_change
+from backend.utils.validation import (
+    clean_choice,
+    clean_department,
+    clean_email,
+    clean_name,
+    clean_phone,
+    clean_search,
+    clean_student_id,
+    validate_object_id,
+)
 from database.models.user_model import build_user_document
 from database.repositories.user_repository import UserRepository
+from security.authorization import AuthorizationGuard
+from security.passwords import PasswordManager
 
-EMAIL_REGEX = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
+MAX_PASSWORD_LENGTH = 1024
 
 
 class UserService:
@@ -17,6 +29,7 @@ class UserService:
     def __init__(self):
         self.repository = UserRepository()
         self.audit_service = AuditService()
+        self.password_manager = PasswordManager()
 
     def get_users(
         self,
@@ -26,11 +39,15 @@ class UserService:
         page: int = 1,
         per_page: int = 10,
     ) -> Tuple[List[dict], int]:
-        """Return paginated users from MongoDB."""
+        """Return paginated users from MongoDB with validated filters."""
+        clean_role, _ = clean_choice(role_filter, "role", VALID_ROLES, default="")
+        clean_status, _ = clean_choice(
+            status_filter, "status", ACCOUNT_STATUSES, default=""
+        )
         return self.repository.find_all(
-            role=role_filter,
-            status=status_filter,
-            search=search_query,
+            role=clean_role,
+            status=clean_status,
+            search=clean_search(search_query),
             page=page,
             per_page=per_page,
         )
@@ -47,11 +64,17 @@ class UserService:
         self, user_id: str, department: str, phone: str = ""
     ) -> Dict:
         """Update permitted profile fields for a logged-in student."""
-        if not (department or "").strip():
-            return {"success": False, "error": "Department cannot be empty."}
+        clean_department_value, dept_error = clean_department(department)
+        if dept_error:
+            return {"success": False, "error": dept_error}
+        clean_phone_value, phone_error = clean_phone(phone)
+        if phone_error:
+            return {"success": False, "error": phone_error}
 
         updated = self.repository.update_profile(
-            user_id=user_id, department=department, phone=phone
+            user_id=user_id,
+            department=clean_department_value,
+            phone=clean_phone_value,
         )
         if not updated:
             return {"success": False, "error": "User record could not be updated."}
@@ -71,7 +94,11 @@ class UserService:
         self, user_id: str, prefs: Dict[str, bool]
     ) -> Dict:
         """Persist student notification preferences in MongoDB."""
-        ok = self.repository.update_notification_prefs(user_id, prefs)
+        if not isinstance(prefs, dict):
+            return {"success": False, "error": "Invalid notification preferences."}
+        allowed = ("updates", "decisions", "digest")
+        clean_prefs = {key: bool(prefs.get(key, False)) for key in allowed}
+        ok = self.repository.update_notification_prefs(user_id, clean_prefs)
         if not ok:
             return {"success": False, "error": "Unable to save notification preferences."}
         return {"success": True}
@@ -79,38 +106,66 @@ class UserService:
     def change_student_password(
         self, user_id: str, current_password: str, new_password: str
     ) -> Dict:
-        """Verify current demonstration password and store new password."""
-        user = self.repository.find_by_id(user_id)
-        if not user:
-            return {"success": False, "error": "Account not found."}
-        if not current_password or user.get("password") != current_password:
-            return {"success": False, "error": "Current password is incorrect."}
-        if len(new_password or "") < 8:
-            return {
-                "success": False,
-                "error": "New password must be at least 8 characters long.",
-            }
+        """Verify current password, enforce strong password policy, and store an Argon2id hash."""
+        if not isinstance(current_password, str) or not isinstance(new_password, str):
+            return {"success": False, "error": "Password fields must be provided as text."}
+        if len(current_password) > MAX_PASSWORD_LENGTH or len(new_password) > MAX_PASSWORD_LENGTH:
+            return {"success": False, "error": "Password exceeds the maximum allowed length."}
 
-        self.repository.update_password(user_id, new_password)
+        auth_doc = self.repository.find_auth_record_by_id(user_id)
+        if not auth_doc:
+            return {"success": False, "error": "Account not found."}
+
+        is_valid, _ = self.password_manager.verify_and_upgrade(
+            current_password or "", auth_doc
+        )
+        if not is_valid:
+            return {"success": False, "error": "Current password is incorrect."}
+
+        policy_ok, policy_errors = self.password_manager.validate_password_policy(
+            new_password or "",
+            email=auth_doc.get("email", ""),
+            full_name=auth_doc.get("full_name", ""),
+            student_id=auth_doc.get("student_id", ""),
+        )
+        if not policy_ok:
+            return {"success": False, "error": " ".join(policy_errors)}
+
+        new_hash = self.password_manager.hash_password(new_password)
+        updated_user = self.repository.update_password_and_invalidate_sessions(
+            user_id, new_hash
+        )
+        if not updated_user:
+            return {"success": False, "error": "Unable to update password."}
+
         self.audit_service.record_activity(
             user_id=user_id,
-            user_name=user["full_name"],
-            user_role=user["role"],
+            user_name=updated_user["full_name"],
+            user_role=updated_user["role"],
             action="Password Updated",
             related_record_id=user_id,
-            details="Updated account password",
+            details="Updated account password with Argon2id hash and rotated session version",
         )
-        return {"success": True}
+        return {"success": True, "user": updated_user}
 
     def toggle_user_status(
         self, target_user_id: str, new_status: str, admin_user: dict
     ) -> Dict:
         """Activate or deactivate a user account in MongoDB."""
+        if not AuthorizationGuard.check_permission(
+            admin_user.get("role", ""), "users:toggle_status"
+        ):
+            return {"success": False, "error": "Your role cannot change account status."}
+
+        target_id = validate_object_id(target_user_id)
+        if not target_id:
+            return {"success": False, "error": "User account not found."}
+
         is_valid, error = validate_status_change(new_status)
         if not is_valid:
             return {"success": False, "error": error}
 
-        target = self.repository.find_by_id(target_user_id)
+        target = self.repository.find_by_id(target_id)
         if not target:
             return {"success": False, "error": "User account not found."}
 
@@ -120,7 +175,7 @@ class UserService:
                 "error": "You cannot deactivate your own active administrator session.",
             }
 
-        self.repository.update_status(target_user_id, new_status)
+        self.repository.update_status(target_id, new_status)
         action = "Account Activated" if new_status == "Active" else "Account Deactivated"
         self.audit_service.record_activity(
             user_id=admin_user["id"],
@@ -134,32 +189,60 @@ class UserService:
 
     def create_user_by_admin(self, form_data: dict, admin_user: dict) -> Dict:
         """Allow System Administrator to create Student, Case Officer, Auditor, or Admin accounts."""
-        full_name = (form_data.get("full_name") or "").strip()
-        email = (form_data.get("email") or "").strip().lower()
-        role = (form_data.get("role") or "").strip()
-        student_id = (form_data.get("student_id") or "").strip().upper()
-        department = (form_data.get("department") or "").strip()
-        password = form_data.get("password") or ""
+        if not AuthorizationGuard.check_permission(
+            admin_user.get("role", ""), "users:manage"
+        ):
+            return {"success": False, "error": "Your role cannot create user accounts."}
+        if not isinstance(form_data, dict):
+            return {"success": False, "error": "Invalid account details submitted."}
 
-        if len(full_name) < 2:
-            return {"success": False, "error": "Full name is required."}
-        if not EMAIL_REGEX.match(email):
-            return {"success": False, "error": "Valid university email is required."}
-        if role not in ("Student", "Case Officer", "Auditor", "System Administrator"):
-            return {"success": False, "error": "Invalid role selected."}
-        if len(password) < 8:
-            return {"success": False, "error": "Password must be at least 8 characters."}
-        if role == "Student" and len(student_id) < 3:
-            return {"success": False, "error": "Student ID is required for Student accounts."}
+        full_name, name_error = clean_name(form_data.get("full_name"))
+        if name_error:
+            return {"success": False, "error": name_error}
+        email, email_error = clean_email(form_data.get("email"))
+        if email_error:
+            return {"success": False, "error": email_error}
+        role, role_error = clean_choice(
+            form_data.get("role"), "role", VALID_ROLES, required=True
+        )
+        if role_error:
+            return {"success": False, "error": role_error}
+
+        student_id = ""
+        if role == "Student":
+            student_id, student_error = clean_student_id(form_data.get("student_id"))
+            if student_error:
+                return {"success": False, "error": student_error}
+        department = ""
+        if (form_data.get("department") or "").strip():
+            department, dept_error = clean_department(form_data.get("department"))
+            if dept_error:
+                return {"success": False, "error": dept_error}
+
+        password = form_data.get("password") or ""
+        if not isinstance(password, str):
+            return {"success": False, "error": "Password must be provided as text."}
+        if len(password) > MAX_PASSWORD_LENGTH:
+            return {"success": False, "error": "Password exceeds the maximum allowed length."}
+
+        policy_ok, policy_errors = self.password_manager.validate_password_policy(
+            password,
+            email=email,
+            full_name=full_name,
+            student_id=student_id,
+        )
+        if not policy_ok:
+            return {"success": False, "error": " ".join(policy_errors)}
         if self.repository.find_by_email(email):
             return {"success": False, "error": "An account with that email already exists."}
         if student_id and self.repository.find_by_student_id(student_id):
             return {"success": False, "error": "An account with that Student ID already exists."}
 
+        password_hash = self.password_manager.hash_password(password)
         doc = build_user_document(
             full_name=full_name,
             email=email,
-            password=password,
+            password_hash=password_hash,
             role=role,
             student_id=student_id if student_id else None,
             department=department,

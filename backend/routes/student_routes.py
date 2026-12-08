@@ -6,6 +6,7 @@ from backend.complaints.workflow import COMPLAINT_CATEGORIES, COMPLAINT_STATUSES
 from backend.services.complaint_service import ComplaintService
 from backend.services.user_service import UserService
 from backend.utils.helpers import build_pagination, get_current_user, role_required
+from security.sessions import SessionManager
 
 student_bp = Blueprint("student", __name__, url_prefix="/student")
 complaint_service = ComplaintService()
@@ -15,7 +16,7 @@ user_service = UserService()
 @student_bp.route("")
 @student_bp.route("/")
 @student_bp.route("/dashboard")
-@role_required("Student")
+@role_required("Student", "complaints:view_own")
 def dashboard():
     """Render Student Dashboard with live MongoDB stats, chart, and recent complaints."""
     user = get_current_user()
@@ -46,7 +47,7 @@ def dashboard():
 
 @student_bp.route("/complaints/new", methods=["GET", "POST"])
 @student_bp.route("/submit", methods=["GET", "POST"])
-@role_required("Student")
+@role_required("Student", "complaints:submit")
 def submit_complaint():
     """Render and process confidential complaint submission into MongoDB."""
     user = get_current_user()
@@ -97,7 +98,7 @@ def submit_complaint():
 
 
 @student_bp.route("/complaints")
-@role_required("Student")
+@role_required("Student", "complaints:view_own")
 def my_complaints():
     """Render paginated, searchable, filterable list of the student's complaints."""
     user = get_current_user()
@@ -137,7 +138,7 @@ def my_complaints():
 
 
 @student_bp.route("/complaints/<reference_number>")
-@role_required("Student")
+@role_required("Student", "complaints:view_own")
 def complaint_details(reference_number: str):
     """Display student-permitted details and status history for their own complaint."""
     user = get_current_user()
@@ -154,7 +155,7 @@ def complaint_details(reference_number: str):
 
 
 @student_bp.route("/profile", methods=["GET", "POST"])
-@role_required("Student")
+@role_required("Student", "profile:update_own")
 def profile():
     """Display and persist permitted student profile, notification, and password updates."""
     user = get_current_user()
@@ -184,8 +185,13 @@ def profile():
         elif action == "password":
             current_pw = request.form.get("current_password", "")
             new_pw = request.form.get("new_password", "")
+            confirm_pw = request.form.get("confirm_new_password")
+            if confirm_pw is not None and new_pw != confirm_pw:
+                flash("New password and confirmation do not match.", "danger")
+                return redirect(url_for("student.profile"))
             result = user_service.change_student_password(user["id"], current_pw, new_pw)
             if result["success"]:
+                SessionManager.rotate_authenticated_session(result["user"])
                 flash("Password updated successfully.", "success")
                 return redirect(url_for("student.profile"))
             flash(result["error"], "danger")

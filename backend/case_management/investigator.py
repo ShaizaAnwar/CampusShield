@@ -2,6 +2,13 @@
 
 from typing import List, Tuple
 
+from backend.utils.validation import (
+    MAX_CASE_NOTE,
+    MAX_DECISION,
+    MAX_STUDENT_UPDATE,
+    clean_string,
+)
+
 CASE_STATUS_OPTIONS: List[str] = [
     "Under Review",
     "Assigned",
@@ -14,14 +21,30 @@ CASE_PRIORITIES: List[str] = ["Low", "Medium", "High", "Critical"]
 
 
 def validate_case_update(form_data: dict) -> Tuple[bool, List[str]]:
-    """Validate Case Officer update inputs."""
+    """Validate Case Officer update inputs, types, and bounded lengths."""
     errors: List[str] = []
+    if not isinstance(form_data, dict):
+        return False, ["Case update data must be submitted as a form."]
 
-    status = (form_data.get("status") or "").strip()
-    priority = (form_data.get("priority") or "").strip()
-    internal_note = (form_data.get("internal_note") or "").strip()
-    student_update = (form_data.get("student_update") or "").strip()
-    decision = (form_data.get("decision") or "").strip()
+    status, error = clean_string(form_data.get("status"), "Status", 80)
+    if error:
+        errors.append(error)
+    priority, error = clean_string(form_data.get("priority"), "Priority", 40)
+    if error:
+        errors.append(error)
+    internal_note, error = clean_string(
+        form_data.get("internal_note"), "Internal note", MAX_CASE_NOTE
+    )
+    if error:
+        errors.append(error)
+    student_update, error = clean_string(
+        form_data.get("student_update"), "Student update", MAX_STUDENT_UPDATE
+    )
+    if error:
+        errors.append(error)
+    decision, error = clean_string(form_data.get("decision"), "Decision", MAX_DECISION)
+    if error:
+        errors.append(error)
 
     if status not in CASE_STATUS_OPTIONS:
         errors.append("Please select a valid case status.")

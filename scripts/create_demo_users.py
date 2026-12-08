@@ -19,6 +19,7 @@ if PROJECT_ROOT not in sys.path:
 from database.connection import DatabaseUnavailableError, db_manager  # noqa: E402
 from database.models.user_model import build_user_document  # noqa: E402
 from database.repositories.user_repository import UserRepository  # noqa: E402
+from security.passwords import PasswordManager  # noqa: E402
 
 
 DEMO_ACCOUNTS = [
@@ -74,6 +75,7 @@ def seed_demo_users():
         sys.exit(1)
 
     repo = UserRepository()
+    password_manager = PasswordManager()
     created_count = 0
     skipped_count = 0
 
@@ -87,7 +89,7 @@ def seed_demo_users():
         doc = build_user_document(
             full_name=account["full_name"],
             email=account["email"],
-            password=account["password"],
+            password_hash=password_manager.hash_password(account["password"]),
             role=account["role"],
             student_id=account["student_id"],
             department=account["department"],
@@ -95,7 +97,7 @@ def seed_demo_users():
         )
         repo.create(doc)
         created_count += 1
-        print(f"[OK]   {account['role']:20s} | {account['email']} | password: {account['password']}")
+        print(f"[OK]   {account['role']:20s} | {account['email']}")
 
     print(f"\nDone. Created: {created_count}, Already present: {skipped_count}")
 

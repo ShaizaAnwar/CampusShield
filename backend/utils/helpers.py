@@ -6,10 +6,14 @@ from typing import Dict, List, Optional
 
 from flask import flash, redirect, render_template, session, url_for
 
+from backend.services.audit_service import AuditService
 from database.connection import DatabaseUnavailableError
 from database.repositories.audit_log_repository import AuditLogRepository
 from database.repositories.complaint_repository import ComplaintRepository
 from database.repositories.user_repository import UserRepository
+from security.authorization import AuthorizationGuard
+from security.events import security_logger
+from security.sessions import SessionManager
 
 ROLE_DASHBOARD_ENDPOINTS: Dict[str, str] = {
     "Student": "student.dashboard",
@@ -27,42 +31,165 @@ def get_dashboard_url_for_role(role: str) -> str:
     return url_for("main.login")
 
 
+def _record_security_event(user: Optional[dict], action: str, details: str) -> None:
+    """Persist a security event without ever blocking or exposing internals."""
+    if not user:
+        return
+    try:
+        AuditService().record_activity(
+            user_id=user.get("id", ""),
+            user_name=user.get("full_name", "User"),
+            user_role=user.get("role", "Unknown"),
+            action=action,
+            related_record_id=str(user.get("id", "")),
+            details=details,
+        )
+    except Exception:
+        # Authorization decisions must not fail because audit storage is down.
+        pass
+    try:
+        security_logger.log(
+            "ACCESS_DENIED",
+            severity="WARNING",
+            component="security.authorization",
+            summary=details,
+            actor_reference=str(user.get("id", "")),
+            outcome="denied",
+        )
+    except Exception:
+        pass
+
+
+def _access_denied_response(user: dict, expected_role: str, reason: str):
+    """Render the safe 403 page without revealing record or policy internals."""
+    _record_security_event(user, "Access Denied", reason)
+    role = user.get("role", "")
+    return (
+        render_template(
+            "access_denied.html",
+            current_user=user,
+            active_role=role,
+            active_page="",
+            expected_role=expected_role or role,
+            dashboard_url=get_dashboard_url_for_role(role),
+        ),
+        403,
+    )
+
+
 def get_current_user() -> Optional[dict]:
-    """Fetch the currently logged-in user from MongoDB."""
+    """Fetch the authenticated user, verifying MFA, expiry, and session_version."""
     user_id = session.get("user_id")
-    if not user_id:
+    if not user_id or session.get("pending_mfa_user_id"):
         return None
+    if not SessionManager.validate_authenticated_session(session):
+        session.clear()
+        return None
+
     repo = UserRepository()
     user = repo.find_by_id(user_id)
     if not user or user.get("account_status") != "Active":
         session.clear()
         return None
+
+    try:
+        session_version_matches = int(session.get("session_version", -1)) == int(
+            user.get("session_version", 1)
+        )
+    except (TypeError, ValueError):
+        session_version_matches = False
+    if not session_version_matches:
+        session.clear()
+        return None
+
+    SessionManager.touch_session(session)
     return user
 
 
-def role_required(expected_role: str):
-    """Ensure a user is logged in and authorized for the requested role portal."""
+def login_required(view_func):
+    """Ensure any authenticated CampusShield user has completed password + MFA checks."""
+
+    @wraps(view_func)
+    def wrapped_view(*args, **kwargs):
+        if session.get("pending_mfa_user_id"):
+            flash("Complete multi-factor verification to continue.", "info")
+            return redirect(url_for("main.mfa_verify"))
+
+        user = get_current_user()
+        if not user:
+            flash("Please sign in to access your CampusShield portal.", "info")
+            return redirect(url_for("main.login"))
+
+        return view_func(*args, **kwargs)
+
+    return wrapped_view
+
+
+def permission_required(required_permission: str):
+    """Deny a request unless the signed-in user's role holds a permission."""
 
     def decorator(view_func):
         @wraps(view_func)
         def wrapped_view(*args, **kwargs):
+            if session.get("pending_mfa_user_id"):
+                flash("Complete multi-factor verification to continue.", "info")
+                return redirect(url_for("main.mfa_verify"))
+
+            user = get_current_user()
+            if not user:
+                flash("Please sign in to access your CampusShield portal.", "info")
+                return redirect(url_for("main.login"))
+
+            if not AuthorizationGuard.check_permission(
+                user.get("role", ""), required_permission
+            ):
+                return _access_denied_response(
+                    user,
+                    user.get("role", ""),
+                    f"Denied permission '{required_permission}' on {view_func.__module__}",
+                )
+            return view_func(*args, **kwargs)
+
+        return wrapped_view
+
+    return decorator
+
+
+def role_required(expected_role: str, required_permission: str = ""):
+    """Ensure a user is logged in and authorized for the requested role portal.
+
+    ``required_permission`` adds a defence-in-depth RBAC permission check from the
+    central permission matrix in ``security.authorization``.
+    """
+
+    def decorator(view_func):
+        @wraps(view_func)
+        def wrapped_view(*args, **kwargs):
+            if session.get("pending_mfa_user_id"):
+                flash("Complete multi-factor verification to continue.", "info")
+                return redirect(url_for("main.mfa_verify"))
+
             user = get_current_user()
             if not user:
                 flash("Please sign in to access your CampusShield portal.", "info")
                 return redirect(url_for("main.login"))
 
             if user.get("role") != expected_role:
-                return (
-                    render_template(
-                        "access_denied.html",
-                        current_user=user,
-                        active_role=user.get("role"),
-                        active_page="",
-                        expected_role=expected_role,
-                        dashboard_url=get_dashboard_url_for_role(user.get("role")),
-                    ),
-                    403,
+                return _access_denied_response(
+                    user,
+                    expected_role,
+                    f"Role '{user.get('role', '')}' denied access to the {expected_role} portal",
                 )
+
+            if required_permission and not AuthorizationGuard.check_permission(
+                user.get("role", ""), required_permission
+            ):
+                return _access_denied_response(
+                    user,
+                    expected_role,
+                    f"Denied permission '{required_permission}' on {view_func.__module__}",
+                )
+
             return view_func(*args, **kwargs)
 
         return wrapped_view

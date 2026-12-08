@@ -54,6 +54,10 @@
                     <i data-lucide="user-circle" class="size-[1.1rem] shrink-0"></i>
                     <span data-collapse-hide class="truncate">My Profile</span>
                 </a>
+                <a href="{{ url_for('main.account_security') }}" data-collapse-center title="Security & MFA" class="mb-0.5 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors {{ 'bg-sidebar-primary text-sidebar-primary-foreground' if active_page == 'account_security' else 'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                    <i data-lucide="shield-check" class="size-[1.1rem] shrink-0"></i>
+                    <span data-collapse-hide class="truncate">Security &amp; MFA</span>
+                </a>
             </div>
 
         {% elif user_role == 'Case Officer' %}
@@ -71,6 +75,13 @@
                     <span data-collapse-hide class="truncate">Assigned Cases</span>
                 </a>
             </div>
+            <div class="mb-3">
+                <p data-collapse-hide class="px-3 pb-1.5 pt-2 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-sidebar-foreground/60">Account</p>
+                <a href="{{ url_for('main.account_security') }}" data-collapse-center title="Security & MFA" class="mb-0.5 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors {{ 'bg-sidebar-primary text-sidebar-primary-foreground' if active_page == 'account_security' else 'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                    <i data-lucide="shield-check" class="size-[1.1rem] shrink-0"></i>
+                    <span data-collapse-hide class="truncate">Security &amp; MFA</span>
+                </a>
+            </div>
 
         {% elif user_role == 'Auditor' %}
             <div class="mb-3">
@@ -85,6 +96,13 @@
                 <a href="{{ url_for('auditor.audit_logs') }}" data-collapse-center title="Audit Logs" class="mb-0.5 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors {{ 'bg-sidebar-primary text-sidebar-primary-foreground' if active_page == 'auditor_logs' else 'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
                     <i data-lucide="scroll-text" class="size-[1.1rem] shrink-0"></i>
                     <span data-collapse-hide class="truncate">Audit Logs</span>
+                </a>
+            </div>
+            <div class="mb-3">
+                <p data-collapse-hide class="px-3 pb-1.5 pt-2 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-sidebar-foreground/60">Account</p>
+                <a href="{{ url_for('main.account_security') }}" data-collapse-center title="Security & MFA" class="mb-0.5 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors {{ 'bg-sidebar-primary text-sidebar-primary-foreground' if active_page == 'account_security' else 'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                    <i data-lucide="shield-check" class="size-[1.1rem] shrink-0"></i>
+                    <span data-collapse-hide class="truncate">Security &amp; MFA</span>
                 </a>
             </div>
 
@@ -111,13 +129,23 @@
                     <span data-collapse-hide class="truncate">Assignment</span>
                 </a>
             </div>
+            <div class="mb-3">
+                <p data-collapse-hide class="px-3 pb-1.5 pt-2 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-sidebar-foreground/60">Account</p>
+                <a href="{{ url_for('main.account_security') }}" data-collapse-center title="Security & MFA" class="mb-0.5 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors {{ 'bg-sidebar-primary text-sidebar-primary-foreground' if active_page == 'account_security' else 'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground' }}">
+                    <i data-lucide="shield-check" class="size-[1.1rem] shrink-0"></i>
+                    <span data-collapse-hide class="truncate">Security &amp; MFA</span>
+                </a>
+            </div>
         {% endif %}
     </nav>
 
     <div class="border-t border-sidebar-border p-3">
-        <a href="{{ url_for('main.logout') }}" data-collapse-center title="Sign out" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
-            <i data-lucide="log-out" class="size-[1.1rem] shrink-0"></i>
-            <span data-collapse-hide>Sign out</span>
-        </a>
+        <form method="POST" action="{{ url_for('main.logout') }}">
+            {{ csrf_input() }}
+            <button type="submit" data-collapse-center title="Sign out" class="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+                <i data-lucide="log-out" class="size-[1.1rem] shrink-0"></i>
+                <span data-collapse-hide>Sign out</span>
+            </button>
+        </form>
     </div>
 </aside>

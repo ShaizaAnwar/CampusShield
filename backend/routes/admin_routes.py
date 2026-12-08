@@ -18,7 +18,7 @@ audit_service = AuditService()
 @admin_bp.route("")
 @admin_bp.route("/")
 @admin_bp.route("/dashboard")
-@role_required("System Administrator")
+@role_required("System Administrator", "complaints:view_metadata")
 def dashboard():
     """Render Admin Dashboard with live MongoDB user stats, charts, and recent activity."""
     user = get_current_user()
@@ -40,7 +40,7 @@ def dashboard():
 
 
 @admin_bp.route("/users")
-@role_required("System Administrator")
+@role_required("System Administrator", "users:manage")
 def user_management():
     """Render paginated, searchable User Management page."""
     user = get_current_user()
@@ -79,7 +79,7 @@ def user_management():
 
 
 @admin_bp.route("/users/create", methods=["POST"])
-@role_required("System Administrator")
+@role_required("System Administrator", "users:manage")
 def create_user():
     """Allow System Administrator to create a new staff or student user."""
     admin_user = get_current_user()
@@ -96,7 +96,7 @@ def create_user():
 
 
 @admin_bp.route("/users/<user_id>/toggle-status", methods=["POST"])
-@role_required("System Administrator")
+@role_required("System Administrator", "users:toggle_status")
 def toggle_user_status(user_id: str):
     """Activate or deactivate a user account in MongoDB."""
     admin_user = get_current_user()
@@ -113,7 +113,7 @@ def toggle_user_status(user_id: str):
 
 
 @admin_bp.route("/users/assign-role", methods=["POST"])
-@role_required("System Administrator")
+@role_required("System Administrator", "roles:assign")
 def assign_role():
     """Update a user's role in MongoDB."""
     admin_user = get_current_user()
@@ -131,7 +131,7 @@ def assign_role():
 
 
 @admin_bp.route("/complaints")
-@role_required("System Administrator")
+@role_required("System Administrator", "complaints:view_metadata")
 def complaint_management():
     """Render Complaint Management view with all complaints and assignment actions."""
     user = get_current_user()
@@ -166,7 +166,7 @@ def complaint_management():
 
 
 @admin_bp.route("/assignments")
-@role_required("System Administrator")
+@role_required("System Administrator", "complaints:assign")
 def complaint_assignment():
     """Render Complaint Assignment page: unassigned queue + officer workload bars."""
     user = get_current_user()
@@ -199,7 +199,7 @@ def complaint_assignment():
 
 
 @admin_bp.route("/complaints/<reference_number>/assign", methods=["POST"])
-@role_required("System Administrator")
+@role_required("System Administrator", "complaints:assign")
 def assign_complaint(reference_number: str):
     """Assign or reassign a complaint to an active Case Officer in MongoDB."""
     admin_user = get_current_user()

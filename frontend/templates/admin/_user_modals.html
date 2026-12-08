@@ -47,6 +47,7 @@
 <div id="toggleStatusModal" data-modal class="hidden fixed inset-0 z-50 items-center justify-center bg-navy/50 p-4">
     <div class="w-full max-w-md rounded-xl border bg-card p-6 text-card-foreground shadow-raised">
         <form method="POST" id="toggleStatusForm" action="#">
+        {{ csrf_input() }}
             <input type="hidden" name="new_status" id="toggleNewStatusInput" value="Inactive">
             <h3 id="toggleModalTitle" class="text-lg font-semibold">Update account status?</h3>
             <p id="toggleModalDesc" class="mt-2 text-sm text-muted-foreground">—</p>
@@ -62,6 +63,7 @@
 <div id="createUserModal" data-modal class="hidden fixed inset-0 z-50 items-center justify-center bg-navy/50 p-4">
     <div class="w-full max-w-md rounded-xl border bg-card p-6 text-card-foreground shadow-raised">
         <form method="POST" action="{{ url_for('admin.create_user') }}" data-validate novalidate>
+        {{ csrf_input() }}
             <div class="flex items-center justify-between gap-3 border-b pb-3">
                 <h3 class="text-lg font-semibold">Create user account</h3>
                 <button type="button" data-close-modal aria-label="Close" class="rounded-md p-1 text-muted-foreground hover:bg-accent">
@@ -97,7 +99,7 @@
                 </div>
                 <div class="space-y-1">
                     <label for="createUserPassword" class="block text-sm font-medium text-foreground">Initial password<span class="ml-0.5 text-danger">*</span></label>
-                    <input id="createUserPassword" name="password" type="password" minlength="8" required placeholder="Minimum 8 characters" class="flex h-9 w-full rounded-md border border-input bg-card px-3 text-sm text-foreground">
+                    <input id="createUserPassword" name="password" type="password" minlength="12" required placeholder="12+ chars, upper/lower/digit/special" class="flex h-9 w-full rounded-md border border-input bg-card px-3 text-sm text-foreground">
                 </div>
             </div>
             <div class="mt-6 flex justify-end gap-2">

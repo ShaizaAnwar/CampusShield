@@ -53,6 +53,7 @@
             </header>
             <div class="p-5">
                 <form method="POST" action="{{ url_for('student.profile') }}" class="space-y-5">
+                {{ csrf_input() }}
                     <input type="hidden" name="form_action" value="details">
                     <div class="grid gap-5 sm:grid-cols-2">
                         <div class="space-y-1.5">
@@ -87,6 +88,7 @@
             </header>
             <div class="p-5">
                 <form method="POST" action="{{ url_for('student.profile') }}">
+                {{ csrf_input() }}
                     <input type="hidden" name="form_action" value="notifications">
                     <ul class="divide-y">
                         <li class="flex items-center justify-between gap-4 py-3">
@@ -124,6 +126,7 @@
             </header>
             <div class="p-5">
                 <form method="POST" action="{{ url_for('student.profile') }}" data-validate novalidate class="space-y-5">
+                {{ csrf_input() }}
                     <input type="hidden" name="form_action" value="password">
                     <div class="grid gap-5 sm:grid-cols-2">
                         <div class="space-y-1.5">
@@ -139,16 +142,27 @@
                         <div class="space-y-1.5">
                             <label for="newPw" class="block text-sm font-medium text-foreground">New password</label>
                             <div class="relative">
-                                <input id="newPw" name="new_password" type="password" minlength="8" autocomplete="new-password" required class="flex h-10 w-full rounded-md border border-input bg-card px-3 pr-10 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+                                <input id="newPw" name="new_password" type="password" minlength="12" autocomplete="new-password" required class="flex h-10 w-full rounded-md border border-input bg-card px-3 pr-10 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
                                 <button type="button" data-toggle-password="newPw" aria-label="Show password" class="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground hover:text-foreground">
                                     <i data-lucide="eye" data-eye class="size-4"></i>
                                     <i data-lucide="eye-off" data-eye-off class="hidden size-4"></i>
                                 </button>
                             </div>
-                            <p class="text-xs text-muted-foreground">Minimum 8 characters.</p>
+                            <p class="text-xs text-muted-foreground">Minimum 12 characters with uppercase, lowercase, number, and special character.</p>
+                        </div>
+                        <div class="space-y-1.5 sm:col-span-2">
+                            <label for="confirmNewPw" class="block text-sm font-medium text-foreground">Confirm new password</label>
+                            <div class="relative">
+                                <input id="confirmNewPw" name="confirm_new_password" type="password" minlength="12" autocomplete="new-password" required class="flex h-10 w-full rounded-md border border-input bg-card px-3 pr-10 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+                                <button type="button" data-toggle-password="confirmNewPw" aria-label="Show password" class="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground hover:text-foreground">
+                                    <i data-lucide="eye" data-eye class="size-4"></i>
+                                    <i data-lucide="eye-off" data-eye-off class="hidden size-4"></i>
+                                </button>
+                            </div>
                         </div>
                     </div>
-                    <div class="flex justify-end border-t pt-5">
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-t pt-5">
+                        <a href="{{ url_for('main.account_security') }}" class="text-sm font-medium text-primary hover:underline">Manage Multi-Factor Authentication (MFA)</a>
                         <button type="submit" class="inline-flex h-9 items-center justify-center rounded-md border border-input bg-card px-4 text-sm font-medium text-foreground hover:bg-accent">Update password</button>
                     </div>
                 </form>
