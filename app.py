@@ -1,5 +1,7 @@
 """CampusShield Flask application entry point."""
 
+#BOOM
+
 from flask import Flask, render_template, request, session
 from werkzeug.exceptions import (
     BadRequest,
